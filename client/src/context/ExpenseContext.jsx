@@ -1,0 +1,285 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { dashboardAPI, expenseAPI, categoryAPI, reminderAPI } from '../services/api';
+import { getSocket } from '../services/socket';
+import { useAuth } from './AuthContext';
+
+const ExpenseContext = createContext();
+
+export const ExpenseProvider = ({ children }) => {
+  const { room } = useAuth();
+  
+  // Default to current date (September 2026 based on metadata)
+  const [selectedMonth, setSelectedMonth] = useState(9);
+  const [selectedYear, setSelectedYear] = useState(2026);
+  const [currencySymbol, setCurrencySymbol] = useState('₹');
+
+  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard, expenses, settlement, history, analytics, reminders, settings
+  const [dashboardData, setDashboardData] = useState(null);
+  const [expenses, setExpenses] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [reminders, setReminders] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // Filter state for expense history
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [memberFilter, setMemberFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('All'); // All, shared, personal
+  const [sortBy, setSortBy] = useState('dateDesc');
+
+  // Debounce search term to prevent network request spam & UI lag
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 250);
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
+
+  // Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
+
+  // Month Names Array
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  // Fetch Dashboard Data
+  const fetchDashboard = useCallback(async () => {
+    if (!room?._id) return;
+    try {
+      const res = await dashboardAPI.getDashboardData({ month: selectedMonth, year: selectedYear });
+      if (res.data.success) {
+        setDashboardData(res.data.data);
+      }
+    } catch (err) {
+      console.error('Fetch dashboard error:', err);
+    }
+  }, [room?._id, selectedMonth, selectedYear]);
+
+  // Fetch Expenses List
+  const fetchExpenses = useCallback(async () => {
+    if (!room?._id) return;
+    try {
+      setLoading(true);
+      const res = await expenseAPI.getExpenses({
+        month: selectedMonth,
+        year: selectedYear,
+        search: debouncedSearch,
+        category: categoryFilter,
+        paidBy: memberFilter,
+        expenseType: typeFilter,
+        sortBy
+      });
+      if (res.data.success) {
+        setExpenses(res.data.data);
+      }
+    } catch (err) {
+      console.error('Fetch expenses error:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [room?._id, selectedMonth, selectedYear, debouncedSearch, categoryFilter, memberFilter, typeFilter, sortBy]);
+
+  // Fetch Categories
+  const fetchCategories = useCallback(async () => {
+    if (!room?._id) return;
+    try {
+      const res = await categoryAPI.getCategories();
+      if (res.data.success) {
+        setCategories(res.data.data);
+      }
+    } catch (err) {
+      console.error('Fetch categories error:', err);
+    }
+  }, [room?._id]);
+
+  // Fetch Reminders
+  const fetchReminders = useCallback(async () => {
+    if (!room?._id) return;
+    try {
+      const res = await reminderAPI.getReminders();
+      if (res.data.success) {
+        setReminders(res.data.data);
+      }
+    } catch (err) {
+      console.error('Fetch reminders error:', err);
+    }
+  }, [room?._id]);
+
+  // 1. Initial Room Setup: fetch categories & reminders only when room changes
+  useEffect(() => {
+    if (room?._id) {
+      fetchCategories();
+      fetchReminders();
+    }
+  }, [room?._id, fetchCategories, fetchReminders]);
+
+  // 2. Dashboard fetch: only on room, month, or year change
+  useEffect(() => {
+    if (room?._id) {
+      fetchDashboard();
+    }
+  }, [room?._id, selectedMonth, selectedYear, fetchDashboard]);
+
+  // 3. Expenses fetch: on month, year, or filter changes
+  useEffect(() => {
+    if (room?._id) {
+      fetchExpenses();
+    }
+  }, [room?._id, selectedMonth, selectedYear, debouncedSearch, categoryFilter, memberFilter, typeFilter, sortBy, fetchExpenses]);
+
+  // 4. Stable Socket.IO Listener: registered ONCE per room connection
+  const refreshRef = useRef();
+  refreshRef.current = () => {
+    fetchDashboard();
+    fetchExpenses();
+    fetchCategories();
+    fetchReminders();
+  };
+
+  useEffect(() => {
+    if (!room?._id) return;
+    const socket = getSocket();
+
+    const handleRealtimeUpdate = () => {
+      if (refreshRef.current) {
+        refreshRef.current();
+      }
+    };
+
+    socket.on('expense:created', handleRealtimeUpdate);
+    socket.on('expense:updated', handleRealtimeUpdate);
+    socket.on('expense:deleted', handleRealtimeUpdate);
+    socket.on('budget:updated', handleRealtimeUpdate);
+    socket.on('category:created', handleRealtimeUpdate);
+    socket.on('category:deleted', handleRealtimeUpdate);
+    socket.on('reminder:created', handleRealtimeUpdate);
+    socket.on('reminder:updated', handleRealtimeUpdate);
+    socket.on('reminder:deleted', handleRealtimeUpdate);
+
+    return () => {
+      socket.off('expense:created', handleRealtimeUpdate);
+      socket.off('expense:updated', handleRealtimeUpdate);
+      socket.off('expense:deleted', handleRealtimeUpdate);
+      socket.off('budget:updated', handleRealtimeUpdate);
+      socket.off('category:created', handleRealtimeUpdate);
+      socket.off('category:deleted', handleRealtimeUpdate);
+      socket.off('reminder:created', handleRealtimeUpdate);
+      socket.off('reminder:updated', handleRealtimeUpdate);
+      socket.off('reminder:deleted', handleRealtimeUpdate);
+    };
+  }, [room?._id]);
+
+  // Handle Month Navigation
+  const changeMonth = (direction) => {
+    if (direction === 'prev') {
+      if (selectedMonth === 1) {
+        setSelectedMonth(12);
+        setSelectedYear(prev => prev - 1);
+      } else {
+        setSelectedMonth(prev => prev - 1);
+      }
+    } else if (direction === 'next') {
+      if (selectedMonth === 12) {
+        setSelectedMonth(1);
+        setSelectedYear(prev => prev + 1);
+      } else {
+        setSelectedMonth(prev => prev + 1);
+      }
+    }
+  };
+
+  const openAddModal = (expenseToEdit = null) => {
+    setEditingExpense(expenseToEdit);
+    setIsAddModalOpen(true);
+  };
+
+  const closeAddModal = () => {
+    setEditingExpense(null);
+    setIsAddModalOpen(false);
+  };
+
+  const saveExpense = async (expenseData) => {
+    try {
+      let res;
+      if (editingExpense) {
+        res = await expenseAPI.updateExpense(editingExpense._id, expenseData);
+      } else {
+        res = await expenseAPI.createExpense(expenseData);
+      }
+      if (res.data.success) {
+        fetchDashboard();
+        fetchExpenses();
+        closeAddModal();
+        return { success: true };
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to save expense';
+      return { success: false, message: msg };
+    }
+  };
+
+  const deleteExpense = async (id) => {
+    try {
+      const res = await expenseAPI.deleteExpense(id);
+      if (res.data.success) {
+        fetchDashboard();
+        fetchExpenses();
+        return { success: true };
+      }
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message || 'Failed to delete expense' };
+    }
+  };
+
+  return (
+    <ExpenseContext.Provider
+      value={{
+        selectedMonth,
+        selectedYear,
+        monthNames,
+        changeMonth,
+        setSelectedMonth,
+        setSelectedYear,
+        currencySymbol,
+        setCurrencySymbol,
+        activeTab,
+        setActiveTab,
+        dashboardData,
+        expenses,
+        categories,
+        reminders,
+        loading,
+        searchTerm,
+        setSearchTerm,
+        categoryFilter,
+        setCategoryFilter,
+        memberFilter,
+        setMemberFilter,
+        typeFilter,
+        setTypeFilter,
+        sortBy,
+        setSortBy,
+        isAddModalOpen,
+        openAddModal,
+        closeAddModal,
+        editingExpense,
+        saveExpense,
+        deleteExpense,
+        refreshData: () => {
+          fetchDashboard();
+          fetchExpenses();
+          fetchCategories();
+          fetchReminders();
+        }
+      }}
+    >
+      {children}
+    </ExpenseContext.Provider>
+  );
+};
+
+export const useExpenses = () => useContext(ExpenseContext);

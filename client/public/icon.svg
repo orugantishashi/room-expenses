@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="128" fill="url(#grad)"/>
+  <path d="M256 120L120 220V390C120 401.046 128.954 410 140 410H210V300H302V410H372C383.046 410 392 401.046 392 390V220L256 120Z" fill="white"/>
+  <path d="M256 220C239.431 220 226 233.431 226 250C226 266.569 239.431 280 256 280C272.569 280 286 266.569 286 250C286 233.431 272.569 220 256 220Z" fill="#10B981"/>
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10B981"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -1,0 +1,281 @@
+import React, { useState, useEffect } from 'react';
+import { useExpenses } from '../context/ExpenseContext';
+import { useAuth } from '../context/AuthContext';
+import { X, Check, AlertCircle, Calendar, Tag, User, DollarSign, RefreshCw } from 'lucide-react';
+
+export const AddExpenseModal = () => {
+  const { isAddModalOpen, closeAddModal, editingExpense, saveExpense, categories, currencySymbol } = useExpenses();
+  const { room, user } = useAuth();
+
+  const roomMembers = room?.members || [];
+
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('');
+  const [paidBy, setPaidBy] = useState('');
+
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [notes, setNotes] = useState('');
+  const [recurring, setRecurring] = useState(false);
+  const [frequency, setFrequency] = useState('monthly');
+
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (editingExpense) {
+      setAmount(editingExpense.amount || '');
+      setDescription(editingExpense.description || '');
+      setCategory(editingExpense.category || (categories[0]?.name || 'Groceries'));
+      setPaidBy(editingExpense.paidBy?._id || editingExpense.paidBy || user?._id || '');
+
+      setDate(editingExpense.date ? new Date(editingExpense.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+      setNotes(editingExpense.notes || '');
+      setRecurring(Boolean(editingExpense.recurring));
+      setFrequency(editingExpense.frequency || 'monthly');
+    } else {
+      setAmount('');
+      setDescription('');
+      setCategory(categories[0]?.name || 'Groceries');
+      setPaidBy(user?._id || (roomMembers[0]?._id || ''));
+
+      setDate(new Date().toISOString().split('T')[0]);
+      setNotes('');
+      setRecurring(false);
+      setFrequency('monthly');
+    }
+    setError('');
+  }, [editingExpense, isAddModalOpen, categories, roomMembers, user]);
+
+  if (!isAddModalOpen) return null;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    const numAmount = parseFloat(amount);
+    if (!amount || isNaN(numAmount) || numAmount <= 0) {
+      setError('Please enter a valid amount greater than 0');
+      return;
+    }
+
+    if (!description.trim()) {
+      setError('Please enter an expense description');
+      return;
+    }
+
+    if (!category) {
+      setError('Please select a category');
+      return;
+    }
+
+    if (!paidBy) {
+      setError('Please select who paid for this expense');
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await saveExpense({
+      amount: numAmount,
+      description: description.trim(),
+      category,
+      paidBy,
+      expenseType: 'shared',
+      date,
+      notes: notes.trim(),
+      recurring,
+      frequency
+    });
+
+    setSubmitting(false);
+    if (!res.success) {
+      setError(res.message);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 animate-fade-in overflow-y-auto">
+      <div className="relative w-full sm:max-w-lg bg-white dark:bg-slate-900 sm:rounded-2xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden sm:my-8">
+        
+        {/* Drag handle (mobile only) */}
+        <div className="sm:hidden flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></div>
+        </div>
+
+        {/* Modal Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span className="p-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+              <DollarSign className="w-4 h-4" />
+            </span>
+            <span>{editingExpense ? 'Edit Expense' : 'Add New Expense'}</span>
+          </h2>
+          <button
+            onClick={closeAddModal}
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors touch-manipulation"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Form */}
+        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+          
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Amount Input */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Amount ({currencySymbol}) *
+            </label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-bold text-base">
+                {currencySymbol}
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0.01"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+                className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Expense Description *
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Monthly Grocery, Wi-Fi bill"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base font-medium focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+            />
+          </div>
+
+          {/* Category & Paid By in 2 columns */}
+          <div className="grid grid-cols-2 gap-3">
+            
+            {/* Category */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                Category *
+              </label>
+              <div className="relative">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base font-medium focus:ring-2 focus:ring-emerald-500 outline-none appearance-none cursor-pointer"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat._id || cat.name} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Paid By Member */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                Paid By *
+              </label>
+              <select
+                value={paidBy}
+                onChange={(e) => setPaidBy(e.target.value)}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base font-medium focus:ring-2 focus:ring-emerald-500 outline-none appearance-none cursor-pointer"
+              >
+                {roomMembers.map((m) => (
+                  <option key={m._id} value={m._id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+          </div>
+
+          {/* Date */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Date *
+            </label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+              className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
+            />
+          </div>
+
+          {/* Recurring Option */}
+          <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-2">
+              <RefreshCw className="w-4 h-4 text-emerald-500" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Recurring Expense?
+              </span>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={recurring}
+                onChange={(e) => setRecurring(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:peer-focus:ring-emerald-800 peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          {/* Notes Optional */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Notes (Optional)
+            </label>
+            <textarea
+              rows="2"
+              placeholder="Additional details..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
+            ></textarea>
+          </div>
+
+          {/* Submit & Cancel Buttons */}
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={closeAddModal}
+              className="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors touch-manipulation"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer touch-manipulation"
+            >
+              {submitting ? 'Saving...' : editingExpense ? 'Update Expense' : 'Save Expense'}
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  );
+};

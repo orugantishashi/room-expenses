@@ -1,0 +1,223 @@
+const Expense = require('../models/Expense');
+const Room = require('../models/Room');
+const Budget = require('../models/Budget');
+const User = require('../models/User');
+
+// Helper to compute simplified pairwise settlement
+const calculateSettlements = (sharedExpenses, members) => {
+  const memberBalances = {};
+  
+  // Initialize balance for each member
+  members.forEach(m => {
+    memberBalances[m._id.toString()] = {
+      _id: m._id,
+      name: m.name,
+      email: m.email,
+      paidShared: 0,
+      paidPersonal: 0,
+      equalShare: 0,
+      netBalance: 0 // positive = owed money, negative = owes money
+    };
+  });
+
+  let totalShared = 0;
+  sharedExpenses.forEach(exp => {
+    totalShared += exp.amount;
+    const payerId = exp.paidBy ? (exp.paidBy._id ? exp.paidBy._id.toString() : exp.paidBy.toString()) : null;
+    if (payerId && memberBalances[payerId]) {
+      memberBalances[payerId].paidShared += exp.amount;
+    }
+  });
+
+  const memberCount = Object.keys(memberBalances).length || 1;
+  const equalSharePerMember = totalShared / memberCount;
+
+  Object.keys(memberBalances).forEach(mId => {
+    const mb = memberBalances[mId];
+    mb.equalShare = Math.round(equalSharePerMember * 100) / 100;
+    mb.netBalance = Math.round((mb.paidShared - mb.equalShare) * 100) / 100;
+  });
+
+  // Calculate pairwise debts (greedy balance resolution)
+  const creditors = [];
+  const debtors = [];
+
+  Object.values(memberBalances).forEach(mb => {
+    if (mb.netBalance > 0.01) {
+      creditors.push({ ...mb, amountOwed: mb.netBalance });
+    } else if (mb.netBalance < -0.01) {
+      debtors.push({ ...mb, amountDue: Math.abs(mb.netBalance) });
+    }
+  });
+
+  const transfers = [];
+  let cIdx = 0;
+  let dIdx = 0;
+
+  while (cIdx < creditors.length && dIdx < debtors.length) {
+    const creditor = creditors[cIdx];
+    const debtor = debtors[dIdx];
+
+    const amount = Math.min(creditor.amountOwed, debtor.amountDue);
+    const roundedAmount = Math.round(amount * 100) / 100;
+
+    if (roundedAmount > 0) {
+      transfers.push({
+        from: debtor.name,
+        fromId: debtor._id,
+        to: creditor.name,
+        toId: creditor._id,
+        amount: roundedAmount
+      });
+    }
+
+    creditor.amountOwed -= amount;
+    debtor.amountDue -= amount;
+
+    if (creditor.amountOwed < 0.01) cIdx++;
+    if (debtor.amountDue < 0.01) dIdx++;
+  }
+
+  return {
+    totalShared,
+    equalSharePerMember: Math.round(equalSharePerMember * 100) / 100,
+    memberBalances: Object.values(memberBalances),
+    transfers
+  };
+};
+
+// @desc    Get complete dashboard overview & analytics
+// @route   GET /api/dashboard
+exports.getDashboardData = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'User is not in a room' });
+    }
+
+    const { month = 9, year = 2026 } = req.query;
+    const currentMonth = parseInt(month);
+    const currentYear = parseInt(year);
+
+    const room = await Room.findById(req.user.roomId).populate('members', 'name email _id');
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    // 1. Current Month Expenses
+    const startOfCurMonth = new Date(currentYear, currentMonth - 1, 1);
+    const endOfCurMonth = new Date(currentYear, currentMonth - 1 + 1, 0, 23, 59, 59, 999);
+
+    const currentMonthExpenses = await Expense.find({
+      roomId: req.user.roomId,
+      date: { $gte: startOfCurMonth, $lte: endOfCurMonth }
+    }).populate('paidBy', 'name email _id');
+
+    // 2. Previous Month Expenses (for comparison)
+    const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+    const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+
+    const startOfPrevMonth = new Date(prevYear, prevMonth - 1, 1);
+    const endOfPrevMonth = new Date(prevYear, prevMonth - 1 + 1, 0, 23, 59, 59, 999);
+
+    const prevMonthExpenses = await Expense.find({
+      roomId: req.user.roomId,
+      date: { $gte: startOfPrevMonth, $lte: endOfPrevMonth }
+    });
+
+    const totalCurrentMonth = currentMonthExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const totalPrevMonth = prevMonthExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const monthDifference = totalCurrentMonth - totalPrevMonth;
+
+    // Days in current month (or days elapsed)
+    const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+    const today = new Date();
+    const isCurrentActiveMonth = (today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear);
+    const activeDays = isCurrentActiveMonth ? Math.max(1, today.getDate()) : daysInMonth;
+
+    const avgDailyExpense = Math.round((totalCurrentMonth / activeDays) * 100) / 100;
+    const highestExpenseObj = currentMonthExpenses.length > 0
+      ? currentMonthExpenses.reduce((max, e) => e.amount > max.amount ? e : max, currentMonthExpenses[0])
+      : null;
+
+    // 3. Category Breakdown
+    const categoryTotals = {};
+    currentMonthExpenses.forEach(exp => {
+      categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+    });
+
+    // 4. Shared vs Personal & Member Totals
+    const sharedExpenses = currentMonthExpenses.filter(e => e.expenseType === 'shared');
+    const personalExpenses = currentMonthExpenses.filter(e => e.expenseType === 'personal');
+
+    const memberSpendingMap = {};
+    room.members.forEach(m => {
+      memberSpendingMap[m._id.toString()] = {
+        _id: m._id,
+        name: m.name,
+        email: m.email,
+        totalPaid: 0,
+        sharedPaid: 0,
+        personalPaid: 0
+      };
+    });
+
+    currentMonthExpenses.forEach(exp => {
+      const pId = exp.paidBy ? (exp.paidBy._id ? exp.paidBy._id.toString() : exp.paidBy.toString()) : null;
+      if (pId && memberSpendingMap[pId]) {
+        memberSpendingMap[pId].totalPaid += exp.amount;
+        if (exp.expenseType === 'shared') {
+          memberSpendingMap[pId].sharedPaid += exp.amount;
+        } else {
+          memberSpendingMap[pId].personalPaid += exp.amount;
+        }
+      }
+    });
+
+    // 5. Settlement Details
+    const settlementData = calculateSettlements(sharedExpenses, room.members);
+
+    // 6. Budget Details
+    let budgetObj = await Budget.findOne({ roomId: req.user.roomId, month: currentMonth, year: currentYear });
+    const monthlyBudget = budgetObj ? budgetObj.amount : 0;
+    const budgetRemaining = monthlyBudget > 0 ? (monthlyBudget - totalCurrentMonth) : 0;
+    const budgetUsagePercent = monthlyBudget > 0 ? Math.min(100, Math.round((totalCurrentMonth / monthlyBudget) * 100)) : 0;
+    const isExceeded = monthlyBudget > 0 && totalCurrentMonth > monthlyBudget;
+
+    return res.json({
+      success: true,
+      data: {
+        room: {
+          _id: room._id,
+          roomName: room.roomName,
+          roomCode: room.roomCode,
+          members: room.members
+        },
+        selectedMonth: currentMonth,
+        selectedYear: currentYear,
+        metrics: {
+          totalCurrentMonth,
+          totalPrevMonth,
+          monthDifference,
+          countExpenses: currentMonthExpenses.length,
+          avgDailyExpense,
+          highestExpense: highestExpenseObj ? highestExpenseObj.amount : 0,
+          highestExpenseName: highestExpenseObj ? highestExpenseObj.description : 'None'
+        },
+        whoPaid: Object.values(memberSpendingMap),
+        categoryTotals,
+        settlement: settlementData,
+        budget: {
+          monthlyBudget,
+          spent: totalCurrentMonth,
+          remaining: budgetRemaining,
+          usagePercent: budgetUsagePercent,
+          isExceeded
+        },
+        recentExpenses: currentMonthExpenses.slice(0, 10)
+      }
+    });
+  } catch (error) {
+    console.error('Dashboard API Error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
