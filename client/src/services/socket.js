@@ -2,9 +2,11 @@ import { io } from 'socket.io-client';
 
 let socket = null;
 
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+
 export const initSocket = () => {
   if (!socket) {
-    socket = io(window.location.origin, {
+    socket = io(SOCKET_URL, {
       autoConnect: true,
       transports: ['websocket', 'polling']
     });
