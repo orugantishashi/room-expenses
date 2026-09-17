@@ -1,21 +1,37 @@
+const mongoose = require('mongoose');
 const Expense = require('../models/Expense');
 
 // @desc    Get all expenses for the current user's room
 // @route   GET /api/expenses
 exports.getExpenses = async (req, res) => {
   try {
-    if (!req.user.roomId) {
+    const userId = req.user ? (req.user._id || req.user.id) : null;
+    let roomId = req.user ? (req.user.roomId ? (req.user.roomId._id || req.user.roomId) : null) : null;
+
+    if (!roomId && userId) {
+      const User = require('../models/User');
+      const Room = require('../models/Room');
+      const dbUser = await User.findById(userId);
+      if (dbUser && dbUser.roomId) {
+        roomId = dbUser.roomId;
+      } else {
+        const defaultRoom = await Room.findOne({ roomCode: 'BPN302' });
+        if (defaultRoom) roomId = defaultRoom._id;
+      }
+    }
+
+    if (!roomId) {
       return res.status(400).json({ success: false, message: 'User is not part of any room' });
     }
 
     const { month, year, search, category, paidBy, expenseType, sortBy = 'dateDesc' } = req.query;
-    let query = { roomId: req.user.roomId };
+    let query = { roomId };
 
     // Month & Year Filter
-    if (month && year) {
+    if (month && year && month !== 'all') {
       const m = parseInt(month) - 1; // 0-indexed in JS Date
       const y = parseInt(year);
-      const startDate = new Date(y, m, 1);
+      const startDate = new Date(y, m, 1, 0, 0, 0, 0);
       const endDate = new Date(y, m + 1, 0, 23, 59, 59, 999);
       query.date = { $gte: startDate, $lte: endDate };
     }
@@ -54,7 +70,8 @@ exports.getExpenses = async (req, res) => {
     return res.json({
       success: true,
       count: expenses.length,
-      data: expenses
+      data: expenses,
+      expenses: expenses
     });
   } catch (error) {
     console.error('Get expenses error:', error);
@@ -74,11 +91,12 @@ exports.getExpenseById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Expense not found' });
     }
 
-    if (expense.roomId.toString() !== req.user.roomId.toString()) {
+    const roomId = req.user.roomId ? (req.user.roomId._id || req.user.roomId) : null;
+    if (roomId && expense.roomId.toString() !== roomId.toString()) {
       return res.status(403).json({ success: false, message: 'Unauthorized room access' });
     }
 
-    return res.json({ success: true, data: expense });
+    return res.json({ success: true, data: expense, expense: expense });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -87,14 +105,43 @@ exports.getExpenseById = async (req, res) => {
 // @desc    Add a new expense
 // @route   POST /api/expenses
 exports.createExpense = async (req, res) => {
+  console.log('📥 POST /api/expenses received');
   try {
-    if (!req.user.roomId) {
-      return res.status(400).json({ success: false, message: 'User is not in a room' });
+    if (!req.user || (!req.user._id && !req.user.id)) {
+      console.error('❌ POST /api/expenses failed: req.user is undefined');
+      return res.status(401).json({ success: false, message: 'Unauthorized. User authentication required.' });
+    }
+
+    const userId = req.user._id || req.user.id;
+    let roomId = req.user.roomId ? (req.user.roomId._id || req.user.roomId) : null;
+
+    if (!roomId) {
+      const User = require('../models/User');
+      const Room = require('../models/Room');
+      const dbUser = await User.findById(userId);
+      if (dbUser && dbUser.roomId) {
+        roomId = dbUser.roomId;
+      } else {
+        const defaultRoom = await Room.findOne({ roomCode: 'BPN302' });
+        if (defaultRoom) {
+          roomId = defaultRoom._id;
+          if (dbUser) {
+            dbUser.roomId = defaultRoom._id;
+            await dbUser.save();
+          }
+        }
+      }
+    }
+
+    if (!roomId) {
+      console.error('❌ POST /api/expenses failed: User is not assigned to any room');
+      return res.status(400).json({ success: false, message: 'User is not assigned to any room. Please join or create a room first.' });
     }
 
     const { amount, description, category, paidBy, expenseType, date, notes, recurring, frequency } = req.body;
 
-    if (!amount || amount <= 0) {
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
       return res.status(400).json({ success: false, message: 'Amount must be greater than 0' });
     }
 
@@ -102,23 +149,36 @@ exports.createExpense = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Description is required' });
     }
 
-    if (!category) {
+    if (!category || !category.trim()) {
       return res.status(400).json({ success: false, message: 'Category is required' });
     }
 
+    // Safely extract and validate paidBy ObjectId
+    let validPaidBy = userId;
+    if (paidBy && paidBy !== 'undefined' && paidBy !== 'null') {
+      const paidById = (typeof paidBy === 'object' && paidBy._id) ? paidBy._id : paidBy;
+      if (mongoose.Types.ObjectId.isValid(paidById)) {
+        validPaidBy = paidById;
+      }
+    }
+
+    const parsedDate = date ? new Date(date) : new Date();
+
     const expense = await Expense.create({
-      amount: parseFloat(amount),
+      amount: numAmount,
       description: description.trim(),
       category: category.trim(),
-      paidBy: paidBy || req.user._id,
-      expenseType: expenseType || 'shared',
-      date: date ? new Date(date) : new Date(),
+      paidBy: validPaidBy,
+      expenseType: expenseType === 'personal' ? 'personal' : 'shared',
+      date: isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
       notes: notes ? notes.trim() : '',
-      roomId: req.user.roomId,
-      createdBy: req.user._id,
+      roomId: roomId,
+      createdBy: userId,
       recurring: Boolean(recurring),
-      frequency: frequency || 'none'
+      frequency: ['monthly', 'weekly', 'none'].includes(frequency) ? frequency : 'none'
     });
+
+    console.log(`✅ Expense saved successfully: ${expense._id}`);
 
     const populatedExpense = await Expense.findById(expense._id)
       .populate('paidBy', 'name email _id')
@@ -126,16 +186,17 @@ exports.createExpense = async (req, res) => {
 
     // Emit socket event if io is available
     if (req.io) {
-      req.io.to(req.user.roomId.toString()).emit('expense:created', populatedExpense);
+      req.io.to(roomId.toString()).emit('expense:created', populatedExpense);
     }
 
     return res.status(201).json({
       success: true,
+      expense: populatedExpense,
       data: populatedExpense
     });
   } catch (error) {
-    console.error('Create expense error:', error);
-    return res.status(500).json({ success: false, message: error.message });
+    console.error('❌ Create expense error:', error.message);
+    return res.status(500).json({ success: false, message: error.message || 'Server error saving expense' });
   }
 };
 
@@ -148,7 +209,8 @@ exports.updateExpense = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Expense not found' });
     }
 
-    if (expense.roomId.toString() !== req.user.roomId.toString()) {
+    const roomId = req.user.roomId ? (req.user.roomId._id || req.user.roomId) : null;
+    if (roomId && expense.roomId.toString() !== roomId.toString()) {
       return res.status(403).json({ success: false, message: 'Unauthorized room access' });
     }
 
@@ -157,7 +219,12 @@ exports.updateExpense = async (req, res) => {
     if (amount !== undefined) expense.amount = parseFloat(amount);
     if (description !== undefined) expense.description = description.trim();
     if (category !== undefined) expense.category = category.trim();
-    if (paidBy !== undefined) expense.paidBy = paidBy;
+    if (paidBy !== undefined && paidBy !== 'undefined' && paidBy !== 'null') {
+      const paidById = (typeof paidBy === 'object' && paidBy._id) ? paidBy._id : paidBy;
+      if (mongoose.Types.ObjectId.isValid(paidById)) {
+        expense.paidBy = paidById;
+      }
+    }
     if (expenseType !== undefined) expense.expenseType = expenseType;
     if (date !== undefined) expense.date = new Date(date);
     if (notes !== undefined) expense.notes = notes.trim();
@@ -170,12 +237,13 @@ exports.updateExpense = async (req, res) => {
       .populate('paidBy', 'name email _id')
       .populate('createdBy', 'name email _id');
 
-    if (req.io) {
-      req.io.to(req.user.roomId.toString()).emit('expense:updated', updatedExpense);
+    if (req.io && roomId) {
+      req.io.to(roomId.toString()).emit('expense:updated', updatedExpense);
     }
 
     return res.json({
       success: true,
+      expense: updatedExpense,
       data: updatedExpense
     });
   } catch (error) {
@@ -192,14 +260,15 @@ exports.deleteExpense = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Expense not found' });
     }
 
-    if (expense.roomId.toString() !== req.user.roomId.toString()) {
+    const roomId = req.user.roomId ? (req.user.roomId._id || req.user.roomId) : null;
+    if (roomId && expense.roomId.toString() !== roomId.toString()) {
       return res.status(403).json({ success: false, message: 'Unauthorized room access' });
     }
 
     await expense.deleteOne();
 
-    if (req.io) {
-      req.io.to(req.user.roomId.toString()).emit('expense:deleted', { id: req.params.id });
+    if (req.io && roomId) {
+      req.io.to(roomId.toString()).emit('expense:deleted', { id: req.params.id });
     }
 
     return res.json({
@@ -210,3 +279,4 @@ exports.deleteExpense = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+

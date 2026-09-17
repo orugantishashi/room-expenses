@@ -8,9 +8,10 @@ const ExpenseContext = createContext();
 export const ExpenseProvider = ({ children }) => {
   const { room } = useAuth();
   
-  // Default to current date (September 2026 based on metadata)
-  const [selectedMonth, setSelectedMonth] = useState(9);
-  const [selectedYear, setSelectedYear] = useState(2026);
+  // Initialize to current date (Month 1-12, Year)
+  const todayDate = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(todayDate.getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(todayDate.getFullYear());
   const [currencySymbol, setCurrencySymbol] = useState('₹');
 
   const [activeTab, setActiveTab] = useState('dashboard'); // dashboard, expenses, settlement, history, analytics, reminders, settings
@@ -210,14 +211,27 @@ export const ExpenseProvider = ({ children }) => {
       } else {
         res = await expenseAPI.createExpense(expenseData);
       }
-      if (res.data.success) {
-        fetchDashboard();
-        fetchExpenses();
+      if (res.data && (res.data.success || res.data.expense)) {
+        const savedExpense = res.data.data || res.data.expense;
+        if (savedExpense && savedExpense.date) {
+          const expDate = new Date(savedExpense.date);
+          if (!isNaN(expDate.getTime())) {
+            const expMonth = expDate.getMonth() + 1;
+            const expYear = expDate.getFullYear();
+            if (expMonth !== selectedMonth || expYear !== selectedYear) {
+              setSelectedMonth(expMonth);
+              setSelectedYear(expYear);
+            }
+          }
+        }
+        await Promise.all([fetchDashboard(), fetchExpenses()]);
         closeAddModal();
-        return { success: true };
+        return { success: true, data: savedExpense };
       }
+      return { success: false, message: res.data?.message || 'Failed to save expense' };
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save expense';
+      console.error('Save expense error:', err);
+      const msg = err.response?.data?.message || err.message || 'Failed to save expense';
       return { success: false, message: msg };
     }
   };

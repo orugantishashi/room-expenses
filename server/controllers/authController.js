@@ -57,7 +57,13 @@ exports.loginUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password').populate('roomId');
+    const user = await User.findOne({ email: email.toLowerCase() })
+      .select('+password')
+      .populate({
+        path: 'roomId',
+        populate: { path: 'members', select: 'name email _id' }
+      });
+
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }

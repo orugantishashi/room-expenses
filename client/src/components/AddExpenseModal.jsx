@@ -3,6 +3,14 @@ import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
 import { X, Check, AlertCircle, Calendar, Tag, User, DollarSign, RefreshCw } from 'lucide-react';
 
+const getTodayString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const AddExpenseModal = () => {
   const { isAddModalOpen, closeAddModal, editingExpense, saveExpense, categories, currencySymbol } = useExpenses();
   const { room, user } = useAuth();
@@ -14,7 +22,7 @@ export const AddExpenseModal = () => {
   const [category, setCategory] = useState('');
   const [paidBy, setPaidBy] = useState('');
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getTodayString());
   const [notes, setNotes] = useState('');
   const [recurring, setRecurring] = useState(false);
   const [frequency, setFrequency] = useState('monthly');
@@ -27,9 +35,11 @@ export const AddExpenseModal = () => {
       setAmount(editingExpense.amount || '');
       setDescription(editingExpense.description || '');
       setCategory(editingExpense.category || (categories[0]?.name || 'Groceries'));
-      setPaidBy(editingExpense.paidBy?._id || editingExpense.paidBy || user?._id || '');
+      
+      const editPaidById = typeof editingExpense.paidBy === 'object' ? editingExpense.paidBy?._id : editingExpense.paidBy;
+      setPaidBy(editPaidById || user?._id || '');
 
-      setDate(editingExpense.date ? new Date(editingExpense.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+      setDate(editingExpense.date ? new Date(editingExpense.date).toISOString().split('T')[0] : getTodayString());
       setNotes(editingExpense.notes || '');
       setRecurring(Boolean(editingExpense.recurring));
       setFrequency(editingExpense.frequency || 'monthly');
@@ -37,9 +47,13 @@ export const AddExpenseModal = () => {
       setAmount('');
       setDescription('');
       setCategory(categories[0]?.name || 'Groceries');
-      setPaidBy(user?._id || (roomMembers[0]?._id || ''));
+      
+      const firstMemberId = roomMembers.length > 0
+        ? (typeof roomMembers[0] === 'object' ? roomMembers[0]._id : roomMembers[0])
+        : '';
+      setPaidBy(user?._id || firstMemberId || '');
 
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(getTodayString());
       setNotes('');
       setRecurring(false);
       setFrequency('monthly');
@@ -59,7 +73,7 @@ export const AddExpenseModal = () => {
       return;
     }
 
-    if (!description.trim()) {
+    if (!description || !description.trim()) {
       setError('Please enter an expense description');
       return;
     }
@@ -69,7 +83,8 @@ export const AddExpenseModal = () => {
       return;
     }
 
-    if (!paidBy) {
+    const finalPaidBy = paidBy && paidBy !== 'undefined' ? paidBy : (user?._id || '');
+    if (!finalPaidBy) {
       setError('Please select who paid for this expense');
       return;
     }
@@ -78,10 +93,10 @@ export const AddExpenseModal = () => {
     const res = await saveExpense({
       amount: numAmount,
       description: description.trim(),
-      category,
-      paidBy,
+      category: category.trim(),
+      paidBy: finalPaidBy,
       expenseType: 'shared',
-      date,
+      date: date || getTodayString(),
       notes: notes.trim(),
       recurring,
       frequency
@@ -199,11 +214,15 @@ export const AddExpenseModal = () => {
                 onChange={(e) => setPaidBy(e.target.value)}
                 className="w-full px-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base font-medium focus:ring-2 focus:ring-emerald-500 outline-none appearance-none cursor-pointer"
               >
-                {roomMembers.map((m) => (
-                  <option key={m._id} value={m._id}>
-                    {m.name}
-                  </option>
-                ))}
+                {roomMembers.map((m) => {
+                  const memberId = typeof m === 'object' && m?._id ? m._id : m;
+                  const memberName = typeof m === 'object' && m?.name ? m.name : (m === user?._id ? user?.name : 'Member');
+                  return (
+                    <option key={memberId} value={memberId}>
+                      {memberName}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
