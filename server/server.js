@@ -19,6 +19,7 @@ const server = http.createServer(app);
 
 // Allowed origins for CORS security
 const allowedOrigins = [
+  'https://room-expenses.netlify.app',
   process.env.CLIENT_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -35,7 +36,7 @@ const corsOptions = {
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 };
 
@@ -47,6 +48,9 @@ app.use(helmet({
 
 // 2. Strict CORS Protection
 app.use(cors(corsOptions));
+
+// Handle OPTIONS preflight requests explicitly (must be before rate limiters and routes)
+app.options('*', cors(corsOptions));
 
 // 3. Payload size limit (Prevents Memory Exhaustion / Denial of Service)
 app.use(express.json({ limit: '10kb' }));
@@ -88,7 +92,7 @@ app.use('/api/auth', authLimiter);
 const io = new Server(server, {
   cors: {
     origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true
   }
 });
