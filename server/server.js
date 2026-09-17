@@ -19,6 +19,7 @@ const server = http.createServer(app);
 
 // Allowed origins for CORS security
 const allowedOrigins = [
+  'https://romm-expenses.netlify.app',
   'https://room-expenses.netlify.app',
   process.env.CLIENT_URL,
   'http://localhost:5173',
@@ -29,7 +30,7 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || /\.netlify\.app$/.test(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Blocked by CORS security policy: Unauthorized origin.'));
@@ -91,7 +92,7 @@ app.use('/api/auth', authLimiter);
 // Initialize Socket.IO with restricted CORS
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: corsOptions.origin,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true
   }
