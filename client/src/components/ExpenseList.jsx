@@ -47,6 +47,21 @@ export const ExpenseList = () => {
 
   const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;
 
+  const filteredTotal = expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+  const isFiltered = categoryFilter !== 'All' || memberFilter !== 'All' || typeFilter !== 'All' || (searchTerm && searchTerm.trim() !== '');
+
+  const getFilterDescription = () => {
+    const parts = [];
+    if (categoryFilter !== 'All') parts.push(`Category: ${categoryFilter}`);
+    if (memberFilter !== 'All') {
+      const mem = roomMembers.find(m => m._id === memberFilter);
+      parts.push(`Paid by: ${mem ? mem.name : 'Member'}`);
+    }
+    if (typeFilter !== 'All') parts.push(`Type: ${typeFilter === 'shared' ? 'Shared' : 'Personal'}`);
+    if (searchTerm && searchTerm.trim()) parts.push(`"${searchTerm.trim()}"`);
+    return parts.join(' • ');
+  };
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
     const d = new Date(dateStr);
@@ -107,9 +122,15 @@ export const ExpenseList = () => {
             <Receipt className="w-6 h-6 text-emerald-500" />
             <span>Expense List — {monthNames[selectedMonth - 1]} {selectedYear}</span>
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Showing {expenses.length} expense entries
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Showing {expenses.length} {expenses.length === 1 ? 'expense entry' : 'expense entries'}
+            </span>
+            <span className="text-xs text-slate-300 dark:text-slate-700">•</span>
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              {isFiltered ? 'Filtered Total:' : 'Total:'} {loading ? 'Calculating...' : fmt(filteredTotal)}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -216,6 +237,42 @@ export const ExpenseList = () => {
           </div>
 
         </div>
+
+        {/* Active Filter Total Display at Top */}
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {isFiltered ? 'Selected Filter Total:' : 'Total of Listed Expenses:'}
+            </span>
+            <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
+              {loading ? 'Calculating...' : fmt(filteredTotal)}
+            </span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              ({expenses.length} {expenses.length === 1 ? 'entry' : 'entries'})
+            </span>
+            {isFiltered && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                <Tag className="w-3 h-3" />
+                <span>{getFilterDescription()}</span>
+              </span>
+            )}
+          </div>
+
+          {isFiltered && (
+            <button
+              onClick={() => {
+                setCategoryFilter('All');
+                setMemberFilter('All');
+                setTypeFilter('All');
+                setSearchTerm('');
+              }}
+              className="text-xs font-semibold text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+
       </div>
 
       {/* Expense Entries List */}
@@ -306,6 +363,40 @@ export const ExpenseList = () => {
 
             </div>
           ))}
+
+          {/* Bottom Total of Filtered Selection */}
+          <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-sm mt-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black shadow-md shadow-emerald-500/20">
+                <Receipt className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>{isFiltered ? 'Total for Selected Filter' : 'Total of All Expenses'}</span>
+                  {isFiltered && (
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      Filtered
+                    </span>
+                  )}
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {isFiltered
+                    ? `${getFilterDescription()} — ${expenses.length} matching ${expenses.length === 1 ? 'entry' : 'entries'}`
+                    : `All ${expenses.length} entries for ${monthNames[selectedMonth - 1]} ${selectedYear}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="text-left sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 dark:border-slate-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                Total Amount
+              </span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                {loading ? 'Calculating...' : fmt(filteredTotal)}
+              </span>
+            </div>
+          </div>
+
         </div>
       )}
 

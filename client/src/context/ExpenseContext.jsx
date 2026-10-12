@@ -15,9 +15,30 @@ export const ExpenseProvider = ({ children }) => {
   const [currencySymbol, setCurrencySymbol] = useState('₹');
 
   const [activeTab, setActiveTab] = useState('dashboard'); // dashboard, expenses, settlement, history, analytics, reminders, settings
-  const [dashboardData, setDashboardData] = useState(null);
-  const [expenses, setExpenses] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [dashboardData, setDashboardData] = useState(() => {
+    try {
+      const d = localStorage.getItem('cached_dashboard');
+      return d ? JSON.parse(d) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [expenses, setExpenses] = useState(() => {
+    try {
+      const e = localStorage.getItem('cached_expenses');
+      return e ? JSON.parse(e) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [categories, setCategories] = useState(() => {
+    try {
+      const c = localStorage.getItem('cached_categories');
+      return c ? JSON.parse(c) : [];
+    } catch {
+      return [];
+    }
+  });
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -54,6 +75,9 @@ export const ExpenseProvider = ({ children }) => {
       const res = await dashboardAPI.getDashboardData({ month: selectedMonth, year: selectedYear });
       if (res.data.success) {
         setDashboardData(res.data.data);
+        try {
+          localStorage.setItem('cached_dashboard', JSON.stringify(res.data.data));
+        } catch (e) {}
       }
     } catch (err) {
       console.error('Fetch dashboard error:', err);
@@ -76,6 +100,11 @@ export const ExpenseProvider = ({ children }) => {
       });
       if (res.data.success) {
         setExpenses(res.data.data);
+        if (categoryFilter === 'All' && memberFilter === 'All' && typeFilter === 'All' && !debouncedSearch) {
+          try {
+            localStorage.setItem('cached_expenses', JSON.stringify(res.data.data));
+          } catch (e) {}
+        }
       }
     } catch (err) {
       console.error('Fetch expenses error:', err);
@@ -91,6 +120,9 @@ export const ExpenseProvider = ({ children }) => {
       const res = await categoryAPI.getCategories();
       if (res.data.success) {
         setCategories(res.data.data);
+        try {
+          localStorage.setItem('cached_categories', JSON.stringify(res.data.data));
+        } catch (e) {}
       }
     } catch (err) {
       console.error('Fetch categories error:', err);

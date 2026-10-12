@@ -12,13 +12,17 @@ const defaultCategories = [
 
 const seedRoomInitialData = async (roomId, roomMembers) => {
   try {
-    // Ensure default categories exist for the room (for selection dropdown)
-    for (const catName of defaultCategories) {
-      await Category.findOneAndUpdate(
-        { name: catName, roomId },
-        { name: catName, roomId },
-        { upsert: true }
-      );
+    const existingCount = await Category.countDocuments({ roomId });
+    if (existingCount >= defaultCategories.length) {
+      return;
+    }
+    const existing = await Category.find({ roomId }).select('name');
+    const existingNames = new Set(existing.map(c => c.name));
+    const toInsert = defaultCategories
+      .filter(name => !existingNames.has(name))
+      .map(name => ({ name, roomId }));
+    if (toInsert.length > 0) {
+      await Category.insertMany(toInsert);
     }
   } catch (err) {
     console.error('Error ensuring room categories:', err.message);
@@ -28,6 +32,13 @@ const seedRoomInitialData = async (roomId, roomMembers) => {
 
 const ensureDefaultProfilesAndRoom = async () => {
   try {
+    // Fast path: Check if default room and members already exist
+    let existingRoom = await Room.findOne({ roomCode: 'BPN302' }).populate('members');
+    if (existingRoom && existingRoom.members && existingRoom.members.length === 3) {
+      await seedRoomInitialData(existingRoom._id, existingRoom.members);
+      return { users: existingRoom.members, room: existingRoom };
+    }
+
     const profileConfigs = [
       { name: 'Babullu', email: 'babullu@flat.com' },
       { name: 'Pandu', email: 'pandu@flat.com' },

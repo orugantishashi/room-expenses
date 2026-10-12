@@ -5,10 +5,28 @@ import { joinRoomSocket } from '../services/socket';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [token, setToken] = useState(localStorage.getItem('token') || null);
-  const [room, setRoom] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [room, setRoom] = useState(() => {
+    try {
+      const saved = localStorage.getItem('room');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    const hasToken = !!localStorage.getItem('token');
+    const hasUser = !!localStorage.getItem('user');
+    return hasToken && !hasUser;
+  });
   const [error, setError] = useState(null);
 
   const fetchMe = async () => {
@@ -22,6 +40,12 @@ export const AuthProvider = ({ children }) => {
         const u = res.data.data;
         setUser(u);
         setRoom(u.roomId || null);
+        try {
+          localStorage.setItem('user', JSON.stringify(u));
+          localStorage.setItem('room', JSON.stringify(u.roomId || null));
+        } catch (e) {
+          console.warn('Storage quota error:', e);
+        }
         if (u.roomId && u.roomId._id) {
           joinRoomSocket(u.roomId._id);
         }
@@ -45,8 +69,16 @@ export const AuthProvider = ({ children }) => {
       if (res.data.success) {
         const { token: newTok, ...userData } = res.data.data;
         localStorage.setItem('token', newTok);
+        try {
+          localStorage.setItem('user', JSON.stringify(userData));
+          localStorage.setItem('room', JSON.stringify(userData.roomId || null));
+        } catch (e) {}
         setToken(newTok);
-        await fetchMe();
+        setUser(userData);
+        setRoom(userData.roomId || null);
+        if (userData.roomId && userData.roomId._id) {
+          joinRoomSocket(userData.roomId._id);
+        }
         return { success: true };
       }
     } catch (err) {
@@ -81,8 +113,15 @@ export const AuthProvider = ({ children }) => {
       if (res.data.success) {
         const newRoom = res.data.data;
         setRoom(newRoom);
+        try {
+          localStorage.setItem('room', JSON.stringify(newRoom));
+        } catch (e) {}
         if (user) {
-          setUser({ ...user, roomId: newRoom });
+          const updatedUser = { ...user, roomId: newRoom };
+          setUser(updatedUser);
+          try {
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          } catch (e) {}
         }
         joinRoomSocket(newRoom._id);
         return { success: true };
@@ -101,8 +140,15 @@ export const AuthProvider = ({ children }) => {
       if (res.data.success) {
         const joinedRoom = res.data.data;
         setRoom(joinedRoom);
+        try {
+          localStorage.setItem('room', JSON.stringify(joinedRoom));
+        } catch (e) {}
         if (user) {
-          setUser({ ...user, roomId: joinedRoom });
+          const updatedUser = { ...user, roomId: joinedRoom };
+          setUser(updatedUser);
+          try {
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          } catch (e) {}
         }
         joinRoomSocket(joinedRoom._id);
         return { success: true };
@@ -121,13 +167,16 @@ export const AuthProvider = ({ children }) => {
       if (res.data.success) {
         const { token: newTok, ...userData } = res.data.data;
         localStorage.setItem('token', newTok);
+        try {
+          localStorage.setItem('user', JSON.stringify(userData));
+          localStorage.setItem('room', JSON.stringify(userData.roomId || null));
+        } catch (e) {}
         setToken(newTok);
         setUser(userData);
         setRoom(userData.roomId || null);
         if (userData.roomId && userData.roomId._id) {
           joinRoomSocket(userData.roomId._id);
         }
-        await fetchMe();
         return { success: true };
       }
     } catch (err) {
@@ -139,6 +188,8 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('room');
     setToken(null);
     setUser(null);
     setRoom(null);
