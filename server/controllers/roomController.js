@@ -16,24 +16,36 @@ const generateRoomCode = () => {
 // @route   POST /api/rooms/create
 exports.createRoom = async (req, res) => {
   try {
-    const { roomName } = req.body;
+    const { roomName, customCode } = req.body;
     if (!roomName || !roomName.trim()) {
       return res.status(400).json({ success: false, message: 'Room name is required' });
     }
 
-    let roomCode = generateRoomCode();
-    while (await Room.findOne({ roomCode })) {
+    let roomCode = '';
+    if (customCode && typeof customCode === 'string' && customCode.trim().length >= 4) {
+      const sanitized = customCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const existing = await Room.findOne({ roomCode: sanitized });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'Room code already in use, please choose another or leave blank to auto-generate' });
+      }
+      roomCode = sanitized;
+    } else {
       roomCode = generateRoomCode();
+      while (await Room.findOne({ roomCode })) {
+        roomCode = generateRoomCode();
+      }
     }
 
     const room = await Room.create({
       roomName: roomName.trim(),
       roomCode,
       members: [req.user._id],
-      createdBy: req.user._id
+      createdBy: req.user._id,
+      pendingRequests: []
     });
 
     req.user.roomId = room._id;
+    req.user.pendingRoomId = null;
     await req.user.save();
 
     // Populate members
@@ -52,7 +64,7 @@ exports.createRoom = async (req, res) => {
   }
 };
 
-// @desc    Join an existing room using room code
+// @desc    Join an existing room using room code (or submit request for admin approval)
 // @route   POST /api/rooms/join
 exports.joinRoom = async (req, res) => {
   try {
@@ -65,25 +77,89 @@ exports.joinRoom = async (req, res) => {
     const room = await Room.findOne({ roomCode: cleanCode });
 
     if (!room) {
-      return res.status(440 || 404).json({ success: false, message: 'Room not found with provided code' });
+      return res.status(404).json({ success: false, message: 'No room found with this room code. Please verify the code.' });
     }
 
-    if (!room.members.includes(req.user._id)) {
-      room.members.push(req.user._id);
-      await room.save();
+    const userIdStr = req.user._id.toString();
+
+    // Case 1: Already a member or creator -> grant access immediately
+    const isMember = room.members.some(m => m.toString() === userIdStr);
+    const isCreator = room.createdBy.toString() === userIdStr;
+
+    if (isMember || isCreator) {
+      if (!isMember) {
+        room.members.push(req.user._id);
+        await room.save();
+      }
+      req.user.roomId = room._id;
+      req.user.pendingRoomId = null;
+      await req.user.save();
+
+      const populatedRoom = await Room.findById(room._id)
+        .populate('members', 'name email _id')
+        .populate('pendingRequests.user', 'name email _id');
+
+      await seedRoomInitialData(room._id, populatedRoom.members);
+
+      return res.json({
+        success: true,
+        alreadyMember: true,
+        message: 'You are already a member of this room.',
+        data: populatedRoom
+      });
     }
 
-    req.user.roomId = room._id;
+    // Case 2: Already requested and pending
+    const isPending = room.pendingRequests && room.pendingRequests.some(r => r.user && r.user.toString() === userIdStr);
+    if (isPending) {
+      req.user.pendingRoomId = room._id;
+      await req.user.save();
+
+      return res.json({
+        success: true,
+        pending: true,
+        message: 'Your request to join this room has already been sent. Waiting for Room Admin approval.',
+        data: {
+          _id: room._id,
+          roomName: room.roomName,
+          roomCode: room.roomCode
+        }
+      });
+    }
+
+    // Case 3: New join request -> add to pendingRequests for Admin Approval
+    room.pendingRequests.push({
+      user: req.user._id,
+      requestedAt: new Date()
+    });
+    await room.save();
+
+    req.user.pendingRoomId = room._id;
     await req.user.save();
 
-    const populatedRoom = await Room.findById(room._id).populate('members', 'name email _id');
-
-    // Seed/Ensure default room data
-    await seedRoomInitialData(room._id, populatedRoom.members);
+    // Notify room admin via socket if connected
+    if (req.io) {
+      req.io.to(room._id.toString()).emit('room:join_request', {
+        user: {
+          _id: req.user._id,
+          name: req.user.name,
+          email: req.user.email
+        },
+        requestedAt: new Date(),
+        roomCode: room.roomCode,
+        roomName: room.roomName
+      });
+    }
 
     return res.json({
       success: true,
-      data: populatedRoom
+      pending: true,
+      message: 'Join request submitted successfully! Once the room admin approves, you will be added to the room.',
+      data: {
+        _id: room._id,
+        roomName: room.roomName,
+        roomCode: room.roomCode
+      }
     });
   } catch (error) {
     console.error('Join room error:', error);
@@ -91,19 +167,283 @@ exports.joinRoom = async (req, res) => {
   }
 };
 
-// @desc    Get current user's room details
+// @desc    Get pending join requests for the room (Admin only)
+// @route   GET /api/rooms/pending-requests
+exports.getPendingRequests = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not in any room' });
+    }
+
+    const room = await Room.findById(req.user.roomId).populate('pendingRequests.user', 'name email _id');
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only the room admin can view pending join requests' });
+    }
+
+    return res.json({
+      success: true,
+      data: room.pendingRequests || []
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Approve a join request (Admin only)
+// @route   POST /api/rooms/approve-request
+exports.approveJoinRequest = async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'Target user ID is required' });
+    }
+
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not in a room' });
+    }
+
+    const room = await Room.findById(req.user.roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only room admin can approve join requests' });
+    }
+
+    // Remove from pendingRequests
+    room.pendingRequests = room.pendingRequests.filter(r => r.user && r.user.toString() !== userId.toString());
+
+    // Add to members if not already
+    const isAlreadyMember = room.members.some(m => m.toString() === userId.toString());
+    if (!isAlreadyMember) {
+      room.members.push(userId);
+    }
+    await room.save();
+
+    // Update target user
+    const targetUser = await User.findById(userId);
+    if (targetUser) {
+      targetUser.roomId = room._id;
+      targetUser.pendingRoomId = null;
+      await targetUser.save();
+    }
+
+    const populatedRoom = await Room.findById(room._id)
+      .populate('members', 'name email _id')
+      .populate('pendingRequests.user', 'name email _id');
+
+    await seedRoomInitialData(room._id, populatedRoom.members);
+
+    // Notify room and target user via socket
+    if (req.io) {
+      req.io.to(room._id.toString()).emit('room:request_approved', {
+        userId,
+        userName: targetUser ? targetUser.name : 'Roommate',
+        room: populatedRoom
+      });
+      req.io.to(`user:${userId}`).emit('user:approved', {
+        userId,
+        roomId: room._id,
+        room: populatedRoom
+      });
+      req.io.emit('user:approved', {
+        userId,
+        roomId: room._id,
+        roomName: room.roomName
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `${targetUser ? targetUser.name : 'User'} has been approved and joined the room!`,
+      data: populatedRoom
+    });
+  } catch (error) {
+    console.error('Approve join error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Reject a join request (Admin only)
+// @route   POST /api/rooms/reject-request
+exports.rejectJoinRequest = async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'Target user ID is required' });
+    }
+
+    const room = await Room.findById(req.user.roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only room admin can reject join requests' });
+    }
+
+    room.pendingRequests = room.pendingRequests.filter(r => r.user && r.user.toString() !== userId.toString());
+    await room.save();
+
+    const targetUser = await User.findById(userId);
+    if (targetUser && targetUser.pendingRoomId && targetUser.pendingRoomId.toString() === room._id.toString()) {
+      targetUser.pendingRoomId = null;
+      await targetUser.save();
+    }
+
+    if (req.io) {
+      req.io.to(room._id.toString()).emit('room:request_rejected', { userId });
+      req.io.to(`user:${userId}`).emit('user:rejected', { userId, roomId: room._id });
+      req.io.emit('user:rejected', { userId, roomId: room._id });
+    }
+
+    const populatedRoom = await Room.findById(room._id)
+      .populate('members', 'name email _id')
+      .populate('pendingRequests.user', 'name email _id');
+
+    return res.json({
+      success: true,
+      message: 'Join request rejected',
+      data: populatedRoom
+    });
+  } catch (error) {
+    console.error('Reject join error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Cancel user's own pending join request
+// @route   POST /api/rooms/cancel-request
+exports.cancelJoinRequest = async (req, res) => {
+  try {
+    const pendingRoomId = req.user.pendingRoomId;
+    if (pendingRoomId) {
+      const room = await Room.findById(pendingRoomId);
+      if (room && room.pendingRequests) {
+        room.pendingRequests = room.pendingRequests.filter(
+          r => r.user && r.user.toString() !== req.user._id.toString()
+        );
+        await room.save();
+      }
+      req.user.pendingRoomId = null;
+      await req.user.save();
+    }
+
+    return res.json({
+      success: true,
+      message: 'Pending join request cancelled successfully'
+    });
+  } catch (error) {
+    console.error('Cancel request error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get current user's room details or pending status
 // @route   GET /api/rooms/current
 exports.getCurrentRoom = async (req, res) => {
   try {
-    if (!req.user.roomId) {
-      return res.json({ success: true, data: null });
+    if (req.user.roomId) {
+      const room = await Room.findById(req.user.roomId)
+        .populate('members', 'name email _id')
+        .populate('pendingRequests.user', 'name email _id');
+      
+      if (room) {
+        const isAdmin = room.createdBy.toString() === req.user._id.toString();
+        return res.json({
+          success: true,
+          data: room,
+          isAdmin,
+          pending: false
+        });
+      }
     }
-    const room = await Room.findById(req.user.roomId).populate('members', 'name email _id');
+
+    // Check if user has a pending join request
+    if (req.user.pendingRoomId) {
+      const pendingRoom = await Room.findById(req.user.pendingRoomId)
+        .select('roomName roomCode createdBy')
+        .populate('createdBy', 'name email');
+
+      if (pendingRoom) {
+        return res.json({
+          success: true,
+          data: null,
+          pending: true,
+          pendingRoom: {
+            _id: pendingRoom._id,
+            roomName: pendingRoom.roomName,
+            roomCode: pendingRoom.roomCode,
+            adminName: pendingRoom.createdBy ? pendingRoom.createdBy.name : 'Room Admin'
+          }
+        });
+      } else {
+        // Room no longer exists, clear flag
+        req.user.pendingRoomId = null;
+        await req.user.save();
+      }
+    }
+
     return res.json({
       success: true,
-      data: room
+      data: null,
+      pending: false
     });
   } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update Room details (Admin only - Rename room, change deletion policy)
+// @route   PUT /api/rooms/update
+exports.updateRoom = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not in a room' });
+    }
+
+    const room = await Room.findById(req.user.roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only Room Admin can update room settings' });
+    }
+
+    const { roomName, deletionPolicy, notifyOnDelete } = req.body;
+    if (roomName && roomName.trim()) {
+      room.roomName = roomName.trim();
+    }
+    if (deletionPolicy && ['anyone', 'admin_only'].includes(deletionPolicy)) {
+      room.deletionPolicy = deletionPolicy;
+    }
+    if (typeof notifyOnDelete === 'boolean') {
+      room.notifyOnDelete = notifyOnDelete;
+    }
+
+    await room.save();
+
+    const populatedRoom = await Room.findById(room._id)
+      .populate('members', 'name email _id')
+      .populate('pendingRequests.user', 'name email _id');
+
+    if (req.io) {
+      req.io.to(room._id.toString()).emit('room:updated', populatedRoom);
+    }
+
+    return res.json({
+      success: true,
+      message: 'Room settings updated successfully',
+      data: populatedRoom
+    });
+  } catch (error) {
+    console.error('Update room error:', error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };

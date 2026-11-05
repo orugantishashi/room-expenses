@@ -11,30 +11,25 @@ import { CategoryAnalyticsView } from './components/CategoryAnalyticsView';
 import { BillRemindersView } from './components/BillRemindersView';
 import { SettingsView } from './components/SettingsView';
 import { AddExpenseModal } from './components/AddExpenseModal';
-import { DashboardSelector } from './components/DashboardSelector';
+import { AuthView } from './components/AuthView';
+import { RoomOnboardingView } from './components/RoomOnboardingView';
+import { ExpenseNotificationBanner } from './components/ExpenseNotificationBanner';
 
 const MainLayout = ({ isDarkMode, setIsDarkMode }) => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, room, pendingRoom } = useAuth();
   const { activeTab } = useExpenses();
 
-  // Show spinner while loading auth state
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-10 w-10 border-4 border-emerald-500 border-t-transparent"></div>
-          <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400">Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
-  // If no user is logged in → show the 3-member selector screen
+  // If no user is logged in → show modern Login & Register Interface
   if (!user) {
-    return <DashboardSelector />;
+    return <AuthView />;
   }
 
-  // User is logged in → show main dashboard
+  // If user is logged in but waiting for approval or has no room yet
+  if (!room || pendingRoom) {
+    return <RoomOnboardingView />;
+  }
+
+  // User is logged in and belongs to an active room → show main dashboard
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
       <Header isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
@@ -51,6 +46,7 @@ const MainLayout = ({ isDarkMode, setIsDarkMode }) => {
       </main>
 
       <AddExpenseModal />
+      <ExpenseNotificationBanner />
     </div>
   );
 };

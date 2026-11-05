@@ -23,14 +23,22 @@ export const authAPI = {
   login: (credentials) => API.post('/auth/login', credentials),
   register: (userData) => API.post('/auth/register', userData),
   getMe: () => API.get('/auth/me'),
+  updateProfile: (data) => API.put('/auth/profile', data),
   getProfiles: () => API.get('/auth/profiles'),
-  selectProfile: (data) => API.post('/auth/select-profile', data)
+  selectProfile: (data) => API.post('/auth/select-profile', data),
+  forgotPassword: (data) => API.post('/auth/forgot-password', data),
+  resetPassword: (data) => API.post('/auth/reset-password', data)
 };
 
 export const roomAPI = {
   createRoom: (data) => API.post('/rooms/create', data),
+  updateRoom: (data) => API.put('/rooms/update', data),
   joinRoom: (data) => API.post('/rooms/join', data),
-  getCurrentRoom: () => API.get('/rooms/current')
+  getCurrentRoom: () => API.get('/rooms/current'),
+  getPendingRequests: () => API.get('/rooms/pending-requests'),
+  approveJoinRequest: (userId) => API.post('/rooms/approve-request', { userId }),
+  rejectJoinRequest: (userId) => API.post('/rooms/reject-request', { userId }),
+  cancelJoinRequest: () => API.post('/rooms/cancel-request')
 };
 
 export const expenseAPI = {

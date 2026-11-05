@@ -1,6 +1,6 @@
 import React from 'react';
-import { DashboardSelector } from './DashboardSelector';
+import { AuthView } from './AuthView';
 
 export const AuthModal = () => {
-  return <DashboardSelector />;
+  return <AuthView />;
 };

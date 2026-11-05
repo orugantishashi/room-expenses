@@ -12,7 +12,15 @@ const getTodayString = () => {
 };
 
 export const AddExpenseModal = () => {
-  const { isAddModalOpen, closeAddModal, editingExpense, saveExpense, categories, currencySymbol } = useExpenses();
+  const {
+    isAddModalOpen,
+    closeAddModal,
+    editingExpense,
+    saveExpense,
+    categories,
+    currencySymbol,
+    dashboardData
+  } = useExpenses();
   const { room, user } = useAuth();
 
   const roomMembers = room?.members || [];
@@ -29,6 +37,17 @@ export const AddExpenseModal = () => {
 
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Close modal on Escape key press
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') closeAddModal();
+    };
+    if (isAddModalOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAddModalOpen, closeAddModal]);
 
   useEffect(() => {
     if (editingExpense) {
@@ -108,8 +127,24 @@ export const AddExpenseModal = () => {
     }
   };
 
+  const monthlyBudget = Number(dashboardData?.budget?.monthlyBudget) || 0;
+  const currentSpent = Number(dashboardData?.budget?.spent) || 0;
+  const numAmount = parseFloat(amount) || 0;
+
+  // Warning conditions:
+  const noBudgetSet = monthlyBudget <= 0;
+  const willExceedBudget = monthlyBudget > 0 && (currentSpent + numAmount > monthlyBudget);
+  const projectedDeficit = monthlyBudget > 0
+    ? (currentSpent + numAmount - monthlyBudget)
+    : (currentSpent + numAmount);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 animate-fade-in overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeAddModal();
+      }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 animate-fade-in overflow-y-auto"
+    >
       <div className="relative w-full sm:max-w-lg bg-white dark:bg-slate-900 sm:rounded-2xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden sm:my-8">
         
         {/* Drag handle (mobile only) */}
@@ -140,6 +175,32 @@ export const AddExpenseModal = () => {
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {/* Warning 1: No Budget Set */}
+          {noBudgetSet && (
+            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold">⚠️ Warning: No room budget set for this month</p>
+                <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  Adding expenses without a budget will result in a negative balance ({numAmount > 0 ? `-${currencySymbol}${projectedDeficit.toLocaleString('en-IN')}` : `-${currencySymbol}${currentSpent.toLocaleString('en-IN')}`}). You can configure a room budget anytime in Settings.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Warning 2: Exceeding Budget */}
+          {!noBudgetSet && willExceedBudget && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold">⚠️ Warning: Expense exceeds room budget!</p>
+                <p className="text-[11px] text-rose-700 dark:text-rose-400">
+                  Monthly limit: {currencySymbol}{monthlyBudget.toLocaleString('en-IN')}. Adding this expense will cause a negative remaining balance of <strong className="font-bold text-rose-600 dark:text-rose-400">-{currencySymbol}${projectedDeficit.toLocaleString('en-IN')}</strong>.
+                </p>
+              </div>
             </div>
           )}
 

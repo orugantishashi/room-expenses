@@ -27,6 +27,13 @@ export const joinRoomSocket = (roomId) => {
   }
 };
 
+export const joinUserSocket = (userId) => {
+  const s = getSocket();
+  if (s && userId) {
+    s.emit('join_user', userId.toString());
+  }
+};
+
 export const leaveRoomSocket = (roomId) => {
   const s = getSocket();
   if (s && roomId) {

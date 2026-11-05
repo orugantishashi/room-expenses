@@ -44,6 +44,7 @@ export const ExpenseList = () => {
 
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
 
   const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;
 
@@ -70,9 +71,14 @@ export const ExpenseList = () => {
 
   const handleDelete = async (id) => {
     setDeletingId(id);
-    await deleteExpense(id);
+    setDeleteError('');
+    const res = await deleteExpense(id);
     setDeletingId(null);
     setConfirmDeleteId(null);
+    if (res && !res.success) {
+      setDeleteError(res.message);
+      setTimeout(() => setDeleteError(''), 5000);
+    }
   };
 
   // Export CSV helper
@@ -150,6 +156,13 @@ export const ExpenseList = () => {
           </button>
         </div>
       </div>
+
+      {deleteError && (
+        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+          <span>{deleteError}</span>
+        </div>
+      )}
 
       {/* Filter and Search Bar Container */}
       <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">

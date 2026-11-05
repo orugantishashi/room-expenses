@@ -24,16 +24,27 @@ const allowedOrigins = [
   process.env.CLIENT_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
+  'http://localhost:5000',
+  'http://127.0.0.1:5000',
   'http://localhost:3000',
   'http://127.0.0.1:3000'
 ].filter(Boolean);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || /\.netlify\.app$/.test(origin)) {
+    if (!origin) {
+      return callback(null, true);
+    }
+    const isAllowed =
+      allowedOrigins.includes(origin) ||
+      /\.netlify\.app$/.test(origin) ||
+      /\.onrender\.com$/.test(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(origin);
+
+    if (isAllowed) {
       callback(null, true);
     } else {
-      callback(new Error('Blocked by CORS security policy: Unauthorized origin.'));
+      callback(null, false);
     }
   },
   credentials: true,
@@ -44,7 +55,8 @@ const corsOptions = {
 // 1. HTTP Security Headers (Helmet)
 app.use(helmet({
   contentSecurityPolicy: false,
-  crossOriginResourcePolicy: { policy: 'cross-origin' }
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginEmbedderPolicy: false
 }));
 
 // 2. Strict CORS Protection
@@ -114,6 +126,12 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('join_user', (userId) => {
+    if (userId && typeof userId === 'string' && userId.length <= 64) {
+      socket.join(`user:${userId}`);
+    }
+  });
+
   socket.on('leave_room', (roomId) => {
     if (roomId && typeof roomId === 'string' && roomId.length <= 64) {
       socket.leave(roomId);
@@ -142,8 +160,21 @@ app.get('/api/health', (req, res) => {
 // Serve frontend dist if available (Production build)
 const clientDist = path.join(__dirname, '../client/dist');
 if (require('fs').existsSync(clientDist)) {
-  app.use(express.static(clientDist));
-  app.get('*', (req, res) => {
+  app.use(express.static(clientDist, {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.css')) {
+        res.setHeader('Content-Type', 'text/css');
+      } else if (filePath.endsWith('.js')) {
+        res.setHeader('Content-Type', 'application/javascript');
+      }
+    }
+  }));
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/assets/')) {
+      return next();
+    }
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

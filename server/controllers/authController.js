@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Room = require('../models/Room');
+const { seedRoomInitialData } = require('../utils/seedSampleData');
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'fallback_jwt_secret_key_12345', {
@@ -8,36 +9,120 @@ const generateToken = (id) => {
   });
 };
 
-// @desc    Register a new user
+// Generate 6-char upper-case random code
+const generateRoomCode = () => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+};
+
+// @desc    Register a new user (with optional room creation or join request)
 // @route   POST /api/auth/register
 exports.registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, roomOption, roomName, roomCode, customCode } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide all required fields' });
     }
 
-    const userExists = await User.findOne({ email: email.toLowerCase() });
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const userExists = await User.findOne({ email: cleanEmail });
     if (userExists) {
-      return res.status(400).json({ success: false, message: 'User with this email already exists' });
+      return res.status(400).json({ success: false, message: 'An account with this email already exists' });
     }
 
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: cleanEmail,
       password
     });
+
+    let createdOrJoinedRoom = null;
+    let isPendingJoin = false;
+
+    // Handle room option if selected during registration
+    if (roomOption === 'join' && roomCode && roomCode.trim()) {
+      const cleanCode = roomCode.trim().toUpperCase();
+      const room = await Room.findOne({ roomCode: cleanCode });
+      if (!room) {
+        await User.findByIdAndDelete(user._id);
+        return res.status(404).json({
+          success: false,
+          message: `No room found with code "${cleanCode}". Please check the room code with your roommate.`
+        });
+      }
+
+      room.pendingRequests.push({
+        user: user._id,
+        requestedAt: new Date()
+      });
+      await room.save();
+
+      user.pendingRoomId = room._id;
+      await user.save();
+      isPendingJoin = true;
+
+      if (req.io) {
+        req.io.to(room._id.toString()).emit('room:join_request', {
+          user: { _id: user._id, name: user.name, email: user.email },
+          requestedAt: new Date(),
+          roomCode: room.roomCode,
+          roomName: room.roomName
+        });
+      }
+    } else if (roomName && roomName.trim()) {
+      // Create new room with given roomName
+      let code = '';
+      if (customCode && typeof customCode === 'string' && customCode.trim().length >= 4) {
+        const sanitized = customCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const existing = await Room.findOne({ roomCode: sanitized });
+        if (!existing) {
+          code = sanitized;
+        }
+      }
+      if (!code) {
+        code = generateRoomCode();
+        while (await Room.findOne({ roomCode: code })) {
+          code = generateRoomCode();
+        }
+      }
+
+      const room = await Room.create({
+        roomName: roomName.trim(),
+        roomCode: code,
+        members: [user._id],
+        createdBy: user._id,
+        pendingRequests: []
+      });
+
+      user.roomId = room._id;
+      user.pendingRoomId = null;
+      await user.save();
+      await seedRoomInitialData(room._id, [user]);
+
+      createdOrJoinedRoom = await Room.findById(room._id).populate('members', 'name email _id');
+    }
 
     const token = generateToken(user._id);
 
     return res.status(201).json({
       success: true,
+      message: 'Account registered successfully',
       data: {
         _id: user._id,
         name: user.name,
         email: user.email,
-        roomId: user.roomId,
+        roomId: createdOrJoinedRoom || user.roomId,
+        pendingRoomId: user.pendingRoomId,
+        isPendingJoin,
         token
       }
     });
@@ -57,11 +142,19 @@ exports.loginUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() })
+    const user = await User.findOne({ email: email.trim().toLowerCase() })
       .select('+password')
       .populate({
         path: 'roomId',
-        populate: { path: 'members', select: 'name email _id' }
+        populate: [
+          { path: 'members', select: 'name email _id' },
+          { path: 'pendingRequests.user', select: 'name email _id' }
+        ]
+      })
+      .populate({
+        path: 'pendingRoomId',
+        select: 'roomName roomCode createdBy',
+        populate: { path: 'createdBy', select: 'name email' }
       });
 
     if (!user || !(await user.matchPassword(password))) {
@@ -77,6 +170,7 @@ exports.loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         roomId: user.roomId,
+        pendingRoomId: user.pendingRoomId,
         token
       }
     });
@@ -90,10 +184,20 @@ exports.loginUser = async (req, res) => {
 // @route   GET /api/auth/me
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).populate({
-      path: 'roomId',
-      populate: { path: 'members', select: 'name email _id' }
-    });
+    const user = await User.findById(req.user._id)
+      .populate({
+        path: 'roomId',
+        populate: [
+          { path: 'members', select: 'name email _id' },
+          { path: 'pendingRequests.user', select: 'name email _id' }
+        ]
+      })
+      .populate({
+        path: 'pendingRoomId',
+        select: 'roomName roomCode createdBy',
+        populate: { path: 'createdBy', select: 'name email' }
+      });
+
     return res.json({
       success: true,
       data: user
@@ -103,7 +207,7 @@ exports.getMe = async (req, res) => {
   }
 };
 
-// @desc    Get available dashboards/profiles (Babullu, Pandu, Nissy)
+// @desc    Get available dashboards/profiles (Babullu, Pandu, Nissy for quick access)
 // @route   GET /api/auth/profiles
 exports.getProfiles = async (req, res) => {
   try {
@@ -138,7 +242,7 @@ exports.getProfiles = async (req, res) => {
   }
 };
 
-// @desc    Select a dashboard profile directly (No password needed)
+// @desc    Select a dashboard profile directly (Quick demo access)
 // @route   POST /api/auth/select-profile
 exports.selectProfile = async (req, res) => {
   try {
@@ -150,7 +254,6 @@ exports.selectProfile = async (req, res) => {
     if (email && typeof email === 'string') {
       query.email = email.trim().toLowerCase();
     } else if (profileName && typeof profileName === 'string') {
-      // Escape regex special characters to prevent ReDoS attacks
       const sanitizedName = profileName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.name = new RegExp(`^${sanitizedName}$`, 'i');
     } else {
@@ -159,14 +262,19 @@ exports.selectProfile = async (req, res) => {
 
     let user = await User.findOne(query).populate({
       path: 'roomId',
-      populate: { path: 'members', select: 'name email _id' }
+      populate: [
+        { path: 'members', select: 'name email _id' },
+        { path: 'pendingRequests.user', select: 'name email _id' }
+      ]
     });
 
     if (!user) {
-      // Fallback to first profile
       user = await User.findOne({ name: 'Babullu' }).populate({
         path: 'roomId',
-        populate: { path: 'members', select: 'name email _id' }
+        populate: [
+          { path: 'members', select: 'name email _id' },
+          { path: 'pendingRequests.user', select: 'name email _id' }
+        ]
       });
     }
 
@@ -179,6 +287,7 @@ exports.selectProfile = async (req, res) => {
         name: user.name,
         email: user.email,
         roomId: user.roomId,
+        pendingRoomId: user.pendingRoomId || null,
         token
       }
     });
@@ -188,3 +297,215 @@ exports.selectProfile = async (req, res) => {
   }
 };
 
+// @desc    Update current user profile (Name, Email, Password)
+// @route   PUT /api/auth/profile
+exports.updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const { name, email, currentPassword, newPassword } = req.body;
+
+    if (name && name.trim()) {
+      user.name = name.trim();
+    }
+
+    if (email && email.trim() && email.trim().toLowerCase() !== user.email) {
+      const cleanEmail = email.trim().toLowerCase();
+      const existing = await User.findOne({ email: cleanEmail });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'Email already in use by another account' });
+      }
+      user.email = cleanEmail;
+    }
+
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+      }
+      if (!currentPassword) {
+        return res.status(400).json({ success: false, message: 'Please enter your current password to set a new password' });
+      }
+      const userWithPass = await User.findById(req.user._id).select('+password');
+      if (!(await userWithPass.matchPassword(currentPassword))) {
+        return res.status(400).json({ success: false, message: 'Current password does not match' });
+      }
+      user.password = newPassword;
+    }
+
+    await user.save();
+
+    const populatedUser = await User.findById(user._id).populate({
+      path: 'roomId',
+      populate: [
+        { path: 'members', select: 'name email _id' },
+        { path: 'pendingRequests.user', select: 'name email _id' }
+      ]
+    });
+
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully!',
+      data: populatedUser
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Forgot Password - Send secure cryptographic reset link
+// @route   POST /api/auth/forgot-password
+exports.forgotPassword = async (req, res) => {
+  try {
+    const crypto = require('crypto');
+    const { email } = req.body;
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Please enter your registered email address' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: cleanEmail });
+
+    // Anti-enumeration: don't reveal if email doesn't exist
+    if (!user) {
+      return res.json({
+        success: true,
+        message: 'If an account exists with this email, a secure password reset link has been sent to your inbox.'
+      });
+    }
+
+    // Generate cryptographically secure 32-byte token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour validity
+    await user.save();
+
+    const origin = req.headers.origin || process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
+    const resetLink = `${origin}/?resetToken=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
+
+    console.log(`🔗 [SECURE PASSWORD RESET LINK] For ${cleanEmail}:\n   ${resetLink}`);
+
+    let emailSent = false;
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      try {
+        const nodemailer = require('nodemailer');
+        const transporter = nodemailer.createTransport({
+          service: process.env.EMAIL_SERVICE || 'gmail',
+          auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS
+          }
+        });
+
+        await transporter.sendMail({
+          from: `"Room Expense Tracker" <${process.env.EMAIL_USER}>`,
+          to: cleanEmail,
+          subject: 'Password Reset Link',
+          text: `Hello ${user.name},\n\nYou requested a password reset. Click the link below to set a new password:\n\n${resetLink}\n\nThis link is valid for 1 hour. If you did not request this, please ignore this email.`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background-color: #ffffff;">
+              <h2 style="color: #059669; margin-top: 0;">Password Reset Request</h2>
+              <p style="color: #334155; font-size: 14px;">Hello <strong>${user.name}</strong>,</p>
+              <p style="color: #475569; font-size: 14px;">We received a request to reset your password. Click the secure button below to set a new password:</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${resetLink}" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 14px 28px; border-radius: 10px; box-shadow: 0 4px 12px rgba(5,150,105,0.3);">
+                  Reset My Password
+                </a>
+              </div>
+              <p style="color: #64748b; font-size: 12px; line-height: 1.5;">Or copy and paste this link into your browser:<br/><span style="word-break: break-all; color: #0284c7;">${resetLink}</span></p>
+              <p style="color: #94a3b8; font-size: 11px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This link will expire in 1 hour. If you did not request this, your account remains completely secure.</p>
+            </div>
+          `
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn('⚠️ SMTP Email delivery error:', mailErr.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: emailSent
+        ? `A secure password reset link has been emailed to ${cleanEmail}.`
+        : 'A secure password reset link has been generated.',
+      resetLink: resetLink, // Returned for dev testing convenience
+      email: cleanEmail
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Reset Password using secure reset link token
+// @route   POST /api/auth/reset-password
+exports.resetPassword = async (req, res) => {
+  try {
+    const crypto = require('crypto');
+    const { email, token, otp, newPassword } = req.body;
+
+    if (!email || (!token && !otp) || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Please provide email, verification token, and new password' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: cleanEmail }).select('+password +resetPasswordToken +resetPasswordOTP +resetPasswordExpires');
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No registered account found with this email' });
+    }
+
+    if (!user.resetPasswordExpires || user.resetPasswordExpires.getTime() < Date.now()) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordOTP = undefined;
+      user.resetPasswordExpires = undefined;
+      await user.save();
+      return res.status(400).json({ success: false, message: 'Password reset link has expired. Please request a new one.' });
+    }
+
+    let isValid = false;
+
+    // Check token with SHA-256
+    if (token && user.resetPasswordToken) {
+      const hashed = crypto.createHash('sha256').update(token.trim()).digest('hex');
+      if (hashed === user.resetPasswordToken) {
+        isValid = true;
+      }
+    }
+
+    // Fallback check if user used OTP
+    if (!isValid && otp && user.resetPasswordOTP && user.resetPasswordOTP === otp.trim()) {
+      isValid = true;
+    }
+
+    if (!isValid) {
+      return res.status(400).json({ success: false, message: 'Invalid or corrupted reset link. Please request a new link.' });
+    }
+
+    // Set new password (pre-save hook hashes with bcrypt)
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordOTP = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    console.log(`✅ Password reset successfully for ${cleanEmail}`);
+
+    return res.json({
+      success: true,
+      message: 'Your password has been reset successfully! You can now sign in with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

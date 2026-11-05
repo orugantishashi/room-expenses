@@ -43,8 +43,14 @@ export const DashboardView = () => {
 
   const { metrics, whoPaid, budget, settlement, categoryTotals } = dashboardData;
 
-  // Formatting helper
-  const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;
+  // Formatting helper with proper negative value support (-₹500 instead of ₹-500)
+  const fmt = (val) => {
+    const num = Number(val || 0);
+    if (num < 0) {
+      return `-${currencySymbol}${Math.abs(num).toLocaleString('en-IN')}`;
+    }
+    return `${currencySymbol}${num.toLocaleString('en-IN')}`;
+  };
 
   // Month comparison text
   const isLess = metrics.monthDifference <= 0;
@@ -84,7 +90,7 @@ export const DashboardView = () => {
     maintainAspectRatio: false
   };
 
-  const activeMemberName = user?.name || 'Babullu';
+  const activeMemberName = user?.name || whoPaid[0]?.name || 'You';
   const activeMemberData = whoPaid.find(m => m.name.toLowerCase() === activeMemberName.toLowerCase()) || whoPaid[0] || { totalPaid: 0, sharedPaid: 0, personalPaid: 0 };
   const activeMemberBalance = settlement?.memberBalances?.find(mb => mb.name.toLowerCase() === activeMemberName.toLowerCase());
 
@@ -161,13 +167,29 @@ export const DashboardView = () => {
                 Remaining Budget
               </span>
               <div className={`text-2xl sm:text-3xl font-black ${
-                budget.remaining < 0 ? 'text-rose-400' : 'text-emerald-400'
+                budget.remaining < 0 || (budget.monthlyBudget === 0 && metrics.totalCurrentMonth > 0)
+                  ? 'text-rose-400'
+                  : 'text-emerald-400'
               }`}>
                 {fmt(budget.remaining)}
               </div>
-              <span className="text-[11px] text-slate-400 block">
-                {budget.monthlyBudget === 0 ? 'No budget configured' : budget.remaining < 0 ? '⚠️ Over budget!' : 'Safe budget balance'}
-              </span>
+              <div className="text-[11px] text-slate-400">
+                {budget.monthlyBudget === 0 ? (
+                  metrics.totalCurrentMonth > 0 ? (
+                    <span className="text-rose-400 font-bold flex items-center gap-1">
+                      ⚠️ Negative Balance (No budget set)
+                    </span>
+                  ) : (
+                    'No budget set yet'
+                  )
+                ) : budget.remaining < 0 ? (
+                  <span className="text-rose-400 font-bold flex items-center gap-1">
+                    ⚠️ Over Budget / Deficit
+                  </span>
+                ) : (
+                  'Safe budget balance'
+                )}
+              </div>
             </div>
 
           </div>
@@ -314,14 +336,14 @@ export const DashboardView = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         
         {/* Total This Month */}
-        <div className="glass-card rounded-xl p-3 sm:p-4 transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Total Month</span>
-            <div className="p-1.5 sm:p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Total Month</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
               <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="text-lg sm:text-xl font-black text-slate-800 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {fmt(metrics.totalCurrentMonth)}
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -330,14 +352,14 @@ export const DashboardView = () => {
         </div>
 
         {/* Number of Expenses */}
-        <div className="glass-card rounded-xl p-3 sm:p-4 transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">No. of Entries</span>
-            <div className="p-1.5 sm:p-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">No. of Entries</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="text-lg sm:text-xl font-black text-slate-800 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {metrics.countExpenses}
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -346,14 +368,14 @@ export const DashboardView = () => {
         </div>
 
         {/* Average Daily Expense */}
-        <div className="glass-card rounded-xl p-3 sm:p-4 transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Daily Avg</span>
-            <div className="p-1.5 sm:p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Daily Avg</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="text-lg sm:text-xl font-black text-slate-800 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {fmt(metrics.avgDailyExpense)}
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -362,14 +384,14 @@ export const DashboardView = () => {
         </div>
 
         {/* Highest Expense */}
-        <div className="glass-card rounded-xl p-3 sm:p-4 transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Highest</span>
-            <div className="p-1.5 sm:p-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Highest</span>
+            <div className="p-1.5 sm:p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
               <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="text-lg sm:text-xl font-black text-slate-800 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {fmt(metrics.highestExpense)}
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" title={metrics.highestExpenseName}>
@@ -380,7 +402,7 @@ export const DashboardView = () => {
       </div>
 
       {/* 3. Monthly Budget & Warning Widget */}
-      <div className="glass-card rounded-2xl p-5 sm:p-6 space-y-3">
+      <div className="rounded-2xl p-5 sm:p-6 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Monthly Budget Status</h3>
@@ -398,18 +420,18 @@ export const DashboardView = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm py-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+        <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm py-2.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/60">
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Budget</span>
-            <span className="font-bold text-slate-800 dark:text-slate-200">{fmt(budget.monthlyBudget)}</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Budget</span>
+            <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">{fmt(budget.monthlyBudget)}</span>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Spent</span>
-            <span className="font-bold text-slate-800 dark:text-slate-200">{fmt(budget.spent)}</span>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Spent</span>
+            <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">{fmt(budget.spent)}</span>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Remaining</span>
-            <span className={`font-bold ${budget.remaining < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Remaining</span>
+            <span className={`font-black text-sm sm:text-base ${budget.remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
               {fmt(budget.remaining)}
             </span>
           </div>
@@ -434,7 +456,7 @@ export const DashboardView = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Who Paid Card */}
-        <div className="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-emerald-500" />
@@ -482,7 +504,7 @@ export const DashboardView = () => {
         </div>
 
         {/* Quick Settlement Summary Card */}
-        <div className="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-teal-500" />
@@ -527,7 +549,7 @@ export const DashboardView = () => {
 
       {/* 5. Category Analysis Quick Chart */}
       {categoryLabels.length > 0 && (
-        <div className="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <PieIcon className="w-5 h-5 text-indigo-500" />

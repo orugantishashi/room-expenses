@@ -21,6 +21,25 @@ const roomSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
+  },
+  pendingRequests: [{
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    requestedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  deletionPolicy: {
+    type: String,
+    enum: ['anyone', 'admin_only'],
+    default: 'anyone'
+  },
+  notifyOnDelete: {
+    type: Boolean,
+    default: true
   }
 }, {
   timestamps: true

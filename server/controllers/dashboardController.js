@@ -122,7 +122,7 @@ exports.getDashboardData = async (req, res) => {
     const endOfCurMonth = new Date(currentYear, currentMonth - 1 + 1, 0, 23, 59, 59, 999);
 
     const currentMonthExpenses = await Expense.find({
-      roomId: req.user.roomId,
+      roomId: roomId,
       date: { $gte: startOfCurMonth, $lte: endOfCurMonth }
     }).populate('paidBy', 'name email _id');
 
@@ -134,7 +134,7 @@ exports.getDashboardData = async (req, res) => {
     const endOfPrevMonth = new Date(prevYear, prevMonth - 1 + 1, 0, 23, 59, 59, 999);
 
     const prevMonthExpenses = await Expense.find({
-      roomId: req.user.roomId,
+      roomId: roomId,
       date: { $gte: startOfPrevMonth, $lte: endOfPrevMonth }
     });
 
@@ -191,11 +191,11 @@ exports.getDashboardData = async (req, res) => {
     const settlementData = calculateSettlements(sharedExpenses, room.members);
 
     // 6. Budget Details
-    let budgetObj = await Budget.findOne({ roomId: req.user.roomId, month: currentMonth, year: currentYear });
+    let budgetObj = await Budget.findOne({ roomId: roomId, month: currentMonth, year: currentYear });
     const monthlyBudget = budgetObj ? budgetObj.amount : 0;
-    const budgetRemaining = monthlyBudget > 0 ? (monthlyBudget - totalCurrentMonth) : 0;
-    const budgetUsagePercent = monthlyBudget > 0 ? Math.min(100, Math.round((totalCurrentMonth / monthlyBudget) * 100)) : 0;
-    const isExceeded = monthlyBudget > 0 && totalCurrentMonth > monthlyBudget;
+    const budgetRemaining = monthlyBudget > 0 ? (monthlyBudget - totalCurrentMonth) : -totalCurrentMonth;
+    const budgetUsagePercent = monthlyBudget > 0 ? Math.round((totalCurrentMonth / monthlyBudget) * 100) : (totalCurrentMonth > 0 ? 100 : 0);
+    const isExceeded = (monthlyBudget > 0 && totalCurrentMonth > monthlyBudget) || (monthlyBudget === 0 && totalCurrentMonth > 0);
 
     return res.json({
       success: true,
@@ -204,7 +204,11 @@ exports.getDashboardData = async (req, res) => {
           _id: room._id,
           roomName: room.roomName,
           roomCode: room.roomCode,
-          members: room.members
+          members: room.members,
+          createdBy: room.createdBy,
+          deletionPolicy: room.deletionPolicy || 'anyone',
+          notifyOnDelete: room.notifyOnDelete !== false,
+          createdAt: room.createdAt
         },
         selectedMonth: currentMonth,
         selectedYear: currentYear,
