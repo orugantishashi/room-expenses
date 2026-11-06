@@ -322,6 +322,7 @@ export const AuthView = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Enter your password"
+                    autoComplete="current-password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     required
@@ -405,6 +406,7 @@ export const AuthView = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Create a strong password"
+                    autoComplete="new-password"
                     value={registerPassword}
                     onChange={(e) => setRegisterPassword(e.target.value)}
                     required
@@ -611,6 +613,7 @@ export const AuthView = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Enter new secure password"
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
@@ -636,6 +639,7 @@ export const AuthView = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Re-enter new password"
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
@@ -668,10 +672,26 @@ export const AuthView = () => {
 
         </div>
 
-        {/* Footer Note */}
-        <div className="p-3.5 bg-slate-50 dark:bg-slate-950/80 text-center text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-center gap-2 px-4">
-          <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>Room data is strictly secured. User passwords and financial records are encrypted.</span>
+        {/* Verified Security & Privacy Guarantee */}
+        <div className="p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 dark:from-emerald-950/40 dark:via-slate-900 dark:to-blue-950/40 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
+          <div className="flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-300 font-black text-xs">
+            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span>100% Secure & Private Room Platform</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-slate-600 dark:text-slate-400 text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span><strong>Encrypted:</strong> Bcrypt-hashed credentials</span>
+            </div>
+            <div className="flex items-center justify-center sm:justify-start gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
+              <span><strong>Isolated:</strong> Private flat rooms & zero data sharing</span>
+            </div>
+            <div className="flex items-center justify-center sm:justify-start gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+              <span><strong>Admin Controlled:</strong> Secure join approvals</span>
+            </div>
+          </div>
         </div>
 
       </div>

@@ -447,3 +447,115 @@ exports.updateRoom = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// @desc    Leave current room (for any member)
+// @route   POST /api/rooms/leave
+exports.leaveRoom = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not a member of any room.' });
+    }
+
+    const roomId = req.user.roomId._id || req.user.roomId;
+    const room = await Room.findById(roomId);
+    if (!room) {
+      req.user.roomId = null;
+      await req.user.save();
+      return res.json({ success: true, message: 'Left room successfully' });
+    }
+
+    // Filter out user from room.members
+    room.members = room.members.filter(m => m.toString() !== req.user._id.toString());
+
+    // If user was creator/admin and other members remain, reassign creator to next member
+    if (room.createdBy.toString() === req.user._id.toString() && room.members.length > 0) {
+      room.createdBy = room.members[0];
+    }
+
+    await room.save();
+
+    req.user.roomId = null;
+    req.user.pendingRoomId = null;
+    await req.user.save();
+
+    if (req.io) {
+      const populatedRoom = await Room.findById(roomId)
+        .populate('members', 'name email _id')
+        .populate('pendingRequests.user', 'name email _id');
+      req.io.to(roomId.toString()).emit('room:members_updated', populatedRoom);
+      req.io.to(`user:${req.user._id}`).emit('user:left_room', { roomId });
+    }
+
+    return res.json({
+      success: true,
+      message: 'You have left the room successfully.'
+    });
+  } catch (error) {
+    console.error('Leave room error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Remove/kick a member from the room (Room Admin only)
+// @route   DELETE /api/rooms/members/:memberId
+exports.removeMember = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not in a room.' });
+    }
+
+    const roomId = req.user.roomId._id || req.user.roomId;
+    const room = await Room.findById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    // Must be admin
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only Room Admin can remove members.' });
+    }
+
+    const { memberId } = req.params;
+    if (memberId === req.user._id.toString()) {
+      return res.status(400).json({ success: false, message: 'Admin cannot remove themselves. Use Leave Room instead.' });
+    }
+
+    // Remove from room.members
+    room.members = room.members.filter(m => m.toString() !== memberId);
+    await room.save();
+
+    // Detach user from room
+    const targetUser = await User.findById(memberId);
+    if (targetUser) {
+      targetUser.roomId = null;
+      targetUser.pendingRoomId = null;
+      await targetUser.save();
+    }
+
+    const populatedRoom = await Room.findById(roomId)
+      .populate('members', 'name email _id')
+      .populate('pendingRequests.user', 'name email _id');
+
+    if (req.io) {
+      req.io.to(roomId.toString()).emit('room:members_updated', populatedRoom);
+      req.io.to(`user:${memberId}`).emit('user:removed_from_room', {
+        roomId,
+        adminName: req.user.name
+      });
+      req.io.emit('user:removed_from_room', {
+        userId: memberId,
+        roomId,
+        adminName: req.user.name
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `${targetUser ? targetUser.name : 'Member'} has been removed from the room.`,
+      data: populatedRoom
+    });
+  } catch (error) {
+    console.error('Remove member error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
-import { budgetAPI, categoryAPI, expenseAPI } from '../services/api';
+import { budgetAPI, categoryAPI, expenseAPI, feedbackAPI } from '../services/api';
 import {
   Settings,
   Users,
   DollarSign,
   Tag,
-  Download,
   Upload,
   Trash2,
   Plus,
@@ -25,7 +25,13 @@ import {
   Edit3,
   Bell,
   ShieldAlert,
-  CheckCircle2
+  CheckCircle2,
+  UserMinus,
+  LogOut,
+  LifeBuoy,
+  Send,
+  MessageSquare,
+  ExternalLink
 } from 'lucide-react';
 
 export const SettingsView = () => {
@@ -47,11 +53,16 @@ export const SettingsView = () => {
     approveRequest,
     rejectRequest,
     updateProfile,
-    updateRoomSettings
+    updateRoomSettings,
+    leaveRoom,
+    removeMember
   } = useAuth();
 
   const roomMembers = room?.members || [];
   const [processingUser, setProcessingUser] = useState(null);
+  const [memberToRemove, setMemberToRemove] = useState(null);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [leavingRoom, setLeavingRoom] = useState(false);
 
   // 1. Profile state
   const [profileName, setProfileName] = useState(user?.name || '');
@@ -69,7 +80,7 @@ export const SettingsView = () => {
   const [roomNameMsg, setRoomNameMsg] = useState('');
 
   // 3. Deletion policy & notify on delete state
-  const [deletionPolicy, setDeletionPolicy] = useState(room?.deletionPolicy || 'anyone');
+  const [deletionPolicy, setDeletionPolicy] = useState(room?.deletionPolicy || 'admin_only');
   const [notifyOnDelete, setNotifyOnDelete] = useState(room?.notifyOnDelete !== false);
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [policyMsg, setPolicyMsg] = useState('');
@@ -81,9 +92,16 @@ export const SettingsView = () => {
   const [addingCat, setAddingCat] = useState(false);
 
   const [copiedCode, setCopiedCode] = useState(false);
-  const [showClearModal, setShowClearModal] = useState(false);
-  const [clearing, setClearing] = useState(false);
   const [msg, setMsg] = useState('');
+
+  // 5. Help & Feedback form state
+  const [feedbackType, setFeedbackType] = useState('complaint');
+  const [feedbackSubject, setFeedbackSubject] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [sendingFeedback, setSendingFeedback] = useState(false);
+  const [feedbackSuccess, setFeedbackSuccess] = useState('');
+  const [feedbackError, setFeedbackError] = useState('');
+  const [mailtoFallback, setMailtoFallback] = useState('');
 
   // Sync state when props/room change
   useEffect(() => {
@@ -107,16 +125,19 @@ export const SettingsView = () => {
     }
   }, [dashboardData?.budget?.monthlyBudget]);
 
-  // Escape key handler for modal
+  // Escape key handler for confirmation modals
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setShowClearModal(false);
+      if (e.key === 'Escape') {
+        setMemberToRemove(null);
+        setShowLeaveModal(false);
+      }
     };
-    if (showClearModal) {
+    if (memberToRemove || showLeaveModal) {
       window.addEventListener('keydown', handleKeyDown);
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showClearModal]);
+  }, [memberToRemove, showLeaveModal]);
 
   // Profile submission handler
   const handleUpdateProfile = async (e) => {
@@ -282,23 +303,64 @@ export const SettingsView = () => {
     reader.readAsText(file);
   };
 
-  const handleClearAllData = async () => {
-    setClearing(true);
-    try {
-      const expensesRes = await expenseAPI.getExpenses({ month: selectedMonth, year: selectedYear });
-      if (expensesRes.data.success) {
-        for (const exp of expensesRes.data.data) {
-          await expenseAPI.deleteExpense(exp._id);
-        }
-      }
+  // Remove member handler (Admin only)
+  const handleRemoveMember = async (memberId) => {
+    setProcessingUser(memberId);
+    const res = await removeMember(memberId);
+    setProcessingUser(null);
+    setMemberToRemove(null);
+    if (res.success) {
+      setMsg(res.message);
+      setTimeout(() => setMsg(''), 4000);
       refreshData();
-      setShowClearModal(false);
-      setMsg('All month expenses cleared!');
-      setTimeout(() => setMsg(''), 3000);
+    } else {
+      setProfileError(res.message);
+      setTimeout(() => setProfileError(''), 4000);
+    }
+  };
+
+  // Leave room handler (for any member)
+  const handleLeaveRoom = async () => {
+    setLeavingRoom(true);
+    const res = await leaveRoom();
+    setLeavingRoom(false);
+    setShowLeaveModal(false);
+    if (!res.success) {
+      setProfileError(res.message);
+      setTimeout(() => setProfileError(''), 4000);
+    }
+  };
+
+  // Help & Feedback submit handler
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    setFeedbackSuccess('');
+    setFeedbackError('');
+    if (!feedbackMessage.trim()) {
+      setFeedbackError('Please enter your complaint or feedback message.');
+      return;
+    }
+    setSendingFeedback(true);
+    try {
+      const res = await feedbackAPI.submitFeedback({
+        name: user?.name,
+        email: user?.email,
+        feedbackType,
+        subject: feedbackSubject,
+        message: feedbackMessage
+      });
+      if (res.data.success) {
+        setFeedbackSuccess('Thank you! Your feedback/complaint has been submitted to the developer.');
+        setMailtoFallback(res.data.mailtoUrl || '');
+        setFeedbackSubject('');
+        setFeedbackMessage('');
+      } else {
+        setFeedbackError(res.data.message || 'Failed to submit feedback.');
+      }
     } catch (err) {
-      console.error(err);
+      setFeedbackError('Submission could not be completed. Please try again later.');
     } finally {
-      setClearing(false);
+      setSendingFeedback(false);
     }
   };
 
@@ -415,6 +477,7 @@ export const SettingsView = () => {
                 <input
                   type="password"
                   placeholder="Current Password"
+                  autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
@@ -424,6 +487,7 @@ export const SettingsView = () => {
                 <input
                   type="password"
                   placeholder="New Password (min 6)"
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
@@ -433,6 +497,7 @@ export const SettingsView = () => {
                 <input
                   type="password"
                   placeholder="Confirm New Password"
+                  autoComplete="new-password"
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
@@ -563,9 +628,21 @@ export const SettingsView = () => {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate pl-10">
-                    {m.email}
-                  </p>
+                  <div className="flex items-center justify-between pl-10 pt-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {m.email}
+                    </p>
+                    {isAdmin && !isCreator && !isSelf && (
+                      <button
+                        onClick={() => setMemberToRemove(m)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 transition-colors cursor-pointer shrink-0 ml-2"
+                        title={`Remove ${m.name} from room`}
+                      >
+                        <UserMinus className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -873,70 +950,261 @@ export const SettingsView = () => {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          6. DATA MANAGEMENT (Restore / Backup / Clear)
+          6. DATA MANAGEMENT (Restore / Backup)
          ───────────────────────────────────────────────────────────── */}
       <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-          Data Backup & Management
-        </h3>
+        <div>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            Data Backup & Restore
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Safely import previous JSON backup files without losing current records.
+          </p>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors cursor-pointer">
             <Upload className="w-4 h-4 text-indigo-500" />
-            <span>Restore / Import JSON</span>
+            <span>Restore / Import JSON Backup</span>
             <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
           </label>
-
-          <button
-            onClick={() => setShowClearModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-200 dark:border-rose-900 hover:bg-rose-100 transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Clear Month Data</span>
-          </button>
         </div>
       </div>
 
-      {/* Clear Confirmation Modal (with backdrop click & Escape key close) */}
-      {showClearModal && (
+      {/* ─────────────────────────────────────────────────────────────
+          7. LEAVE ROOM (Available for all members)
+         ───────────────────────────────────────────────────────────── */}
+      {room && (
+        <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-rose-200/60 dark:border-rose-950/80 space-y-4 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <LogOut className="w-4 h-4" />
+                <span>Leave Room</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Exit from <strong className="text-slate-800 dark:text-slate-200">{room.roomName}</strong> (Code: <span className="font-mono">{room.roomCode}</span>). Your recorded expenses will remain securely archived in the room.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setShowLeaveModal(true)}
+              className="self-start sm:self-auto flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-200 dark:border-rose-900 hover:bg-rose-600 hover:text-white transition-all cursor-pointer shadow-xs"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Leave Room</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          8. DEVELOPER HELP, COMPLAINTS & FEEDBACK
+         ───────────────────────────────────────────────────────────── */}
+      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+        <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold">
+            <LifeBuoy className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>Help Center & Developer Feedback</span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Raise any complaint, report bugs, or share your feedback directly with the developer.
+            </p>
+          </div>
+        </div>
+
+        {feedbackSuccess && (
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span>{feedbackSuccess}</span>
+            </div>
+            {mailtoFallback && (
+              <a
+                href={mailtoFallback}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] underline font-bold text-emerald-600 dark:text-emerald-400"
+              >
+                <span>Open in Mail</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        )}
+
+        {feedbackError && (
+          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
+            <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+            <span>{feedbackError}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleFeedbackSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            {/* Feedback / Complaint Type */}
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5">
+                Issue / Category *
+              </label>
+              <select
+                value={feedbackType}
+                onChange={(e) => setFeedbackType(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                <option value="complaint">⚠️ Raise a Complaint</option>
+                <option value="bug">🐛 Report a Bug / Issue</option>
+                <option value="feature">💡 Feature Suggestion</option>
+                <option value="feedback">💬 General Feedback</option>
+                <option value="other">📌 Other Assistance</option>
+              </select>
+            </div>
+
+            {/* Subject */}
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5">
+                Subject (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="Brief summary of your message"
+                value={feedbackSubject}
+                onChange={(e) => setFeedbackSubject(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400"
+              />
+            </div>
+
+          </div>
+
+          {/* Message Area */}
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5">
+              Complaint / Feedback Details *
+            </label>
+            <textarea
+              rows={4}
+              required
+              placeholder="Describe your issue or feedback in detail so the developer can assist you promptly..."
+              value={feedbackMessage}
+              onChange={(e) => setFeedbackMessage(e.target.value)}
+              className="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-400 resize-none"
+            />
+          </div>
+
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={sendingFeedback}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {sendingFeedback ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Submitting...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send to Developer</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          PORTAL MODALS (Rendered at document.body for true center)
+         ───────────────────────────────────────────────────────────── */}
+
+      {/* 1. Remove Member Confirmation Modal */}
+      {memberToRemove && typeof document !== 'undefined' && createPortal(
         <div
           onClick={(e) => {
-            if (e.target === e.currentTarget) setShowClearModal(false);
+            if (e.target === e.currentTarget) setMemberToRemove(null);
           }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 m-auto">
             <div className="flex items-center gap-3 text-rose-600">
-              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950">
-                <AlertTriangle className="w-6 h-6" />
+              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950 shrink-0">
+                <UserMinus className="w-6 h-6" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Clear All Expenses for This Month?
+                  Remove Roommate?
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  This will permanently delete all expenses for {selectedMonth}/{selectedYear}.
+                  Are you sure you want to remove <strong className="text-slate-800 dark:text-slate-200">{memberToRemove.name}</strong> from this room? They will lose access to room expenses until re-invited.
                 </p>
               </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
               <button
-                onClick={() => setShowClearModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                onClick={() => setMemberToRemove(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                onClick={handleClearAllData}
-                disabled={clearing}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow"
+                onClick={() => handleRemoveMember(memberToRemove._id)}
+                disabled={processingUser === memberToRemove._id}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow cursor-pointer transition-all"
               >
-                {clearing ? 'Clearing...' : 'Yes, Delete All'}
+                {processingUser === memberToRemove._id ? 'Removing...' : 'Yes, Remove Member'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {/* 2. Leave Room Confirmation Modal */}
+      {showLeaveModal && typeof document !== 'undefined' && createPortal(
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowLeaveModal(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 m-auto">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950 shrink-0">
+                <LogOut className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Leave This Room?
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  You will exit <strong className="text-slate-800 dark:text-slate-200">{room?.roomName}</strong>. You can join again later using room code <span className="font-mono font-bold text-emerald-500">{room?.roomCode}</span>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Stay in Room
+              </button>
+              <button
+                onClick={handleLeaveRoom}
+                disabled={leavingRoom}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow cursor-pointer transition-all"
+              >
+                {leavingRoom ? 'Leaving...' : 'Yes, Leave Room'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>

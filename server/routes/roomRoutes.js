@@ -8,7 +8,9 @@ const {
   approveJoinRequest,
   rejectJoinRequest,
   cancelJoinRequest,
-  updateRoom
+  updateRoom,
+  leaveRoom,
+  removeMember
 } = require('../controllers/roomController');
 const { protect } = require('../middleware/auth');
 
@@ -20,5 +22,7 @@ router.get('/pending-requests', protect, getPendingRequests);
 router.post('/approve-request', protect, approveJoinRequest);
 router.post('/reject-request', protect, rejectJoinRequest);
 router.post('/cancel-request', protect, cancelJoinRequest);
+router.post('/leave', protect, leaveRoom);
+router.delete('/members/:memberId', protect, removeMember);
 
 module.exports = router;

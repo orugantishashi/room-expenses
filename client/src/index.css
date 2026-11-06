@@ -166,3 +166,26 @@ html.dark .glass-card *,
     outline: none;
   }
 }
+
+/* ───────────────────────────────────────────
+   Hide Netlify Drawer & "Powered by Netlify" Badge
+   ─────────────────────────────────────────── */
+netlify-drawer,
+[data-netlify-drawer],
+[data-netlify],
+#netlify-badge,
+.netlify-drawer-container,
+div[class*="feedback-drawer"],
+iframe[src*="netlify-cdp-loader"],
+iframe[src*="netlify.app"],
+div[id*="netlify"],
+[data-testid="netlify-drawer"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  position: absolute !important;
+  z-index: -9999 !important;
+}

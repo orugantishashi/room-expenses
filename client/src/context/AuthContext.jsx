@@ -174,11 +174,22 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    const handleUserRemoved = (data) => {
+      if (!data || data.userId === user?._id) {
+        setRoom(null);
+        try {
+          localStorage.removeItem('room');
+        } catch (e) {}
+        setError(`You have been removed from the room${data?.adminName ? ` by ${data.adminName}` : ''}.`);
+      }
+    };
+
     socket.on('room:join_request', handleJoinRequest);
     socket.on('user:approved', handleUserApproved);
     socket.on('user:rejected', handleUserRejected);
     socket.on('room:request_approved', handleMembersUpdated);
     socket.on('room:members_updated', handleMembersUpdated);
+    socket.on('user:removed_from_room', handleUserRemoved);
 
     return () => {
       socket.off('room:join_request', handleJoinRequest);
@@ -186,6 +197,7 @@ export const AuthProvider = ({ children }) => {
       socket.off('user:rejected', handleUserRejected);
       socket.off('room:request_approved', handleMembersUpdated);
       socket.off('room:members_updated', handleMembersUpdated);
+      socket.off('user:removed_from_room', handleUserRemoved);
     };
   }, [user?._id, room?._id, isAdmin, fetchMe, fetchPendingRequests]);
 
@@ -387,6 +399,45 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const leaveRoom = async () => {
+    try {
+      const res = await roomAPI.leaveRoom();
+      if (res.data.success) {
+        setRoom(null);
+        try {
+          localStorage.removeItem('room');
+        } catch (e) {}
+        if (user) {
+          const updatedUser = { ...user, roomId: null };
+          setUser(updatedUser);
+          try {
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          } catch (e) {}
+        }
+        return { success: true, message: res.data.message };
+      }
+      return { success: false, message: res.data.message };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message || 'Failed to leave room' };
+    }
+  };
+
+  const removeMember = async (memberId) => {
+    try {
+      const res = await roomAPI.removeMember(memberId);
+      if (res.data.success) {
+        setRoom(res.data.data);
+        try {
+          localStorage.setItem('room', JSON.stringify(res.data.data));
+        } catch (e) {}
+        return { success: true, message: res.data.message };
+      }
+      return { success: false, message: res.data.message };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message || 'Failed to remove member' };
+    }
+  };
+
   const selectProfile = async (profileName) => {
     setError(null);
     try {
@@ -516,6 +567,8 @@ export const AuthProvider = ({ children }) => {
         createRoom,
         joinRoom,
         cancelJoinRequest,
+        leaveRoom,
+        removeMember,
         approveRequest,
         rejectRequest,
         fetchPendingRequests,

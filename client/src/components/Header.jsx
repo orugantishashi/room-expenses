@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useExpenses } from '../context/ExpenseContext';
 import { PendingRequestsModal } from './PendingRequestsModal';
+import { NotificationBell } from './NotificationBell';
 import {
   ChevronLeft,
   ChevronRight,
@@ -148,6 +149,9 @@ export const Header = ({ isDarkMode, setIsDarkMode }) => {
                   </span>
                 </button>
               )}
+
+              {/* Notification Bell (Stores & displays all room activity) */}
+              {room && <NotificationBell />}
 
               {/* Dark mode button */}
               <button

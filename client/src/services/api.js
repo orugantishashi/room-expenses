@@ -38,7 +38,13 @@ export const roomAPI = {
   getPendingRequests: () => API.get('/rooms/pending-requests'),
   approveJoinRequest: (userId) => API.post('/rooms/approve-request', { userId }),
   rejectJoinRequest: (userId) => API.post('/rooms/reject-request', { userId }),
-  cancelJoinRequest: () => API.post('/rooms/cancel-request')
+  cancelJoinRequest: () => API.post('/rooms/cancel-request'),
+  leaveRoom: () => API.post('/rooms/leave'),
+  removeMember: (memberId) => API.delete(`/rooms/members/${memberId}`)
+};
+
+export const feedbackAPI = {
+  submitFeedback: (data) => API.post('/feedback', data)
 };
 
 export const expenseAPI = {

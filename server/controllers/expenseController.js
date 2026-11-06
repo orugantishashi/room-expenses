@@ -265,18 +265,15 @@ exports.deleteExpense = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized room access' });
     }
 
-    // Check Room deletion policy
+    // Only Room Admin has permission to delete expenses
     const Room = require('../models/Room');
     const room = roomId ? await Room.findById(roomId) : null;
-    if (room && room.deletionPolicy === 'admin_only') {
-      const isAdmin = room.createdBy.toString() === req.user._id.toString();
-      const isCreator = expense.createdBy.toString() === req.user._id.toString();
-      if (!isAdmin && !isCreator) {
-        return res.status(403).json({
-          success: false,
-          message: 'Room settings restrict deletion: Only Room Admin or the original creator can delete this expense.'
-        });
-      }
+    const isAdmin = room && room.createdBy && (room.createdBy.toString() === req.user._id.toString());
+    if (!isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Permission denied: Only the Room Admin can delete expenses.'
+      });
     }
 
     const expenseDesc = expense.description;

@@ -30,6 +30,24 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
+      // Strip Netlify injected feedback drawer & "Powered by Netlify" widget
+      (function() {
+        function removeNetlifyBadge() {
+          try {
+            var badges = document.querySelectorAll('netlify-drawer, [data-netlify-drawer], #netlify-badge, .netlify-drawer-container, iframe[src*="netlify"], div[class*="feedback-drawer"]');
+            for (var i = 0; i < badges.length; i++) {
+              badges[i].remove();
+            }
+          } catch (e) {}
+        }
+        removeNetlifyBadge();
+        if (typeof MutationObserver !== 'undefined') {
+          var observer = new MutationObserver(removeNetlifyBadge);
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+      })();
+    </script>
+    <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW reg error:', err));

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -39,12 +40,23 @@ export const ExpenseList = () => {
     monthNames
   } = useExpenses();
 
-  const { room } = useAuth();
+  const { room, isAdmin } = useAuth();
   const roomMembers = room?.members || [];
 
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteError, setDeleteError] = useState('');
+
+  // Close delete modal on Escape key press
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setConfirmDeleteId(null);
+    };
+    if (confirmDeleteId) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmDeleteId]);
 
   const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;
 
@@ -356,7 +368,7 @@ export const ExpenseList = () => {
                 </div>
               </div>
 
-              {/* Action Buttons: Edit & Delete */}
+              {/* Action Buttons: Edit & Delete (Delete restricted to Admin only) */}
               <div className="flex items-center gap-2 self-end sm:self-center">
                 <button
                   onClick={() => openAddModal(exp)}
@@ -365,13 +377,15 @@ export const ExpenseList = () => {
                 >
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <button
-                  onClick={() => setConfirmDeleteId(exp._id)}
-                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-                  title="Delete Expense"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => setConfirmDeleteId(exp._id)}
+                    className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                    title="Delete Expense (Admin Only)"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
             </div>
@@ -413,12 +427,17 @@ export const ExpenseList = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {confirmDeleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      {/* Delete Confirmation Modal - Rendered via Portal at body level to guarantee true screen centering */}
+      {confirmDeleteId && typeof document !== 'undefined' && createPortal(
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmDeleteId(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 m-auto">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950">
+              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950 shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
@@ -426,7 +445,7 @@ export const ExpenseList = () => {
                   Confirm Delete Expense
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Are you sure you want to delete this expense? This action cannot be undone.
+                  Are you sure you want to delete this expense? This action cannot be undone and will update room calculations.
                 </p>
               </div>
             </div>
@@ -434,20 +453,21 @@ export const ExpenseList = () => {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setConfirmDeleteId(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(confirmDeleteId)}
                 disabled={deletingId === confirmDeleteId}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow hover:shadow-md transition-all"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow hover:shadow-md transition-all cursor-pointer"
               >
                 {deletingId === confirmDeleteId ? 'Deleting...' : 'Yes, Delete'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

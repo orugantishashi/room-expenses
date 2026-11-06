@@ -151,6 +151,7 @@ app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/budget', require('./routes/budgetRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/reminders', require('./routes/reminderRoutes'));
+app.use('/api/feedback', require('./routes/feedbackRoutes'));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
