@@ -13,16 +13,29 @@
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     overflow-x: hidden;
     touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  html.dark body {
+    background-color: #090d16;
+    color: #f1f5f9;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Outfit', sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+  }
+
+  /* Tabular numbers for all financial figures, dates & metrics */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
 
   /* Prevent iOS input auto-zoom */
@@ -36,46 +49,56 @@
   }
 }
 
-/* Glassmorphism styling utilities with reliable theme adaptation */
-/* Light mode: white card with subtle border */
+/* ─────────────────────────────────────────────────────────────
+   UNSLOP DESIGN SYSTEM: Crisp, Tactile Surfaces (No cheap blur orbs)
+   ───────────────────────────────────────────────────────────── */
+.unslop-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+html.dark .unslop-card,
+.dark .unslop-card {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.unslop-card:hover {
+  border-color: #cbd5e1;
+}
+
+html.dark .unslop-card:hover,
+.dark .unslop-card:hover {
+  border-color: #334155 !important;
+}
+
+/* Sub-card within main cards (category pills, transfer rows, etc.) */
+.unslop-subcard {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+html.dark .unslop-subcard,
+.dark .unslop-subcard {
+  background-color: #141c2e !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9;
+}
+
+/* Backward compatibility fallback */
 .glass-card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
-/* Dark mode: slate-900 card — these selectors cover all nesting levels */
 html.dark .glass-card,
-html.dark .glass-card *,
 .dark .glass-card {
   background-color: #0f172a !important;
   border-color: #1e293b !important;
-}
-
-/* Mobile: disable backdrop-filter for perf, preserve theme colors */
-@media (max-width: 768px) {
-  .glass-card {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    transform: translateZ(0);
-  }
-
-  /* Mobile dark */
-  html.dark .glass-card,
-  .dark .glass-card {
-    background-color: #0f172a !important;
-    border-color: #1e293b !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    transform: translateZ(0);
-  }
-
-  /* Hide expensive blurred glow elements on mobile to prevent GPU repaints */
-  .mobile-hide-blur {
-    display: none !important;
-  }
 }
 
 /* Custom sleek scrollbars */
@@ -106,54 +129,23 @@ html.dark .glass-card *,
   scrollbar-width: none;
 }
 
-/* Smooth micro-animations */
+/* Micro-animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.15); }
-  50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.35); }
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 2.5s infinite ease-in-out;
-}
-
-/* ───────────────────────────────────────────
-   Safe-area / iPhone home bar support
-   ─────────────────────────────────────────── */
+/* Safe-area / iPhone home bar support */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 16px);
 }
 
-/* Bottom-sheet slide-up for the mobile Add Expense modal */
-@keyframes slideUp {
-  from { transform: translateY(100%); opacity: 0; }
-  to   { transform: translateY(0);   opacity: 1; }
-}
-
-@media (max-width: 639px) {
-  .animate-fade-in > div {
-    animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-}
-
-/* GPU compositing hints for frequently animating elements */
-.will-gpu {
-  will-change: transform;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-
-/* Ensure the bottom fixed nav doesn't overlap content */
 .pb-safe {
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Remove outline on mobile tap for cleaner look */

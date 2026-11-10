@@ -37,7 +37,7 @@ export const Navigation = () => {
   return (
     <>
       {/* Desktop Navigation Header Bar */}
-      <nav className="hidden md:block bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors sticky top-[65px] z-20 shadow-xs">
+      <nav className="hidden md:block bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors sticky top-[61px] z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex space-x-1 py-2 overflow-x-auto scrollbar-none">
@@ -48,17 +48,17 @@ export const Navigation = () => {
                   <button
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm transition-all cursor-pointer ${
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20 font-semibold'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
                     {item.badge > 0 && (
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                        isActive ? 'bg-white text-emerald-600' : 'bg-rose-500 text-white'
+                      <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                        isActive ? 'bg-emerald-500 text-white dark:bg-emerald-600' : 'bg-rose-500 text-white'
                       }`}>
                         {item.badge}
                       </span>
@@ -71,17 +71,17 @@ export const Navigation = () => {
             {/* Quick Add CTA Button */}
             <button
               onClick={() => openAddModal()}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold text-sm rounded-xl shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-all cursor-pointer transform active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg shadow-xs transition-colors cursor-pointer active:scale-98"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>+ Add Expense</span>
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Add Expense</span>
             </button>
           </div>
         </div>
       </nav>
 
       {/* Mobile Top Scrollable Pills Bar */}
-      <div className="md:hidden sticky top-[95px] z-20 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 py-1.5 backdrop-blur-md overflow-x-auto scrollbar-none">
+      <div className="md:hidden sticky top-[95px] z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-1.5 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1.5 min-w-max">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -90,16 +90,16 @@ export const Navigation = () => {
               <button
                 key={item.id}
                 onClick={() => handleMobileTab(item.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
                   isActive
-                    ? 'bg-emerald-500 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{item.label}</span>
                 {item.badge > 0 && (
-                  <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                 )}
               </button>
             );
@@ -108,14 +108,14 @@ export const Navigation = () => {
       </div>
 
       {/* Mobile Bottom Thumb Navigation */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 dark:bg-slate-900/98 border-t border-slate-200 dark:border-slate-800 px-3 py-2 shadow-2xl">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 py-2 shadow-lg">
         <div className="flex items-center justify-between max-w-sm mx-auto">
           
           {/* Dashboard */}
           <button
             onClick={() => handleMobileTab('dashboard')}
             className={`flex flex-col items-center py-1 px-2.5 text-[11px] font-semibold transition-colors ${
-              activeTab === 'dashboard' ? 'text-emerald-500 font-bold' : 'text-slate-400 dark:text-slate-500'
+              activeTab === 'dashboard' ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-400 dark:text-slate-500'
             }`}
           >
             <LayoutDashboard className="w-5 h-5 mb-0.5" />
@@ -126,27 +126,27 @@ export const Navigation = () => {
           <button
             onClick={() => handleMobileTab('expenses')}
             className={`flex flex-col items-center py-1 px-2.5 text-[11px] font-semibold transition-colors ${
-              activeTab === 'expenses' ? 'text-emerald-500 font-bold' : 'text-slate-400 dark:text-slate-500'
+              activeTab === 'expenses' ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-400 dark:text-slate-500'
             }`}
           >
             <Receipt className="w-5 h-5 mb-0.5" />
             <span>Expenses</span>
           </button>
 
-          {/* Prominent Center Add Expense Button */}
+          {/* Center Add Expense Button */}
           <button
             onClick={() => openAddModal()}
-            className="flex flex-col items-center justify-center -mt-6 w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black shadow-lg shadow-emerald-500/30 active:scale-90 transition-all"
+            className="flex flex-col items-center justify-center -mt-5 w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md active:scale-95 transition-all"
             title="Add Expense"
           >
-            <PlusCircle className="w-7 h-7" />
+            <PlusCircle className="w-6 h-6" />
           </button>
 
           {/* Settlement */}
           <button
             onClick={() => handleMobileTab('settlement')}
             className={`flex flex-col items-center py-1 px-2.5 text-[11px] font-semibold transition-colors ${
-              activeTab === 'settlement' ? 'text-emerald-500 font-bold' : 'text-slate-400 dark:text-slate-500'
+              activeTab === 'settlement' ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-400 dark:text-slate-500'
             }`}
           >
             <Scale className="w-5 h-5 mb-0.5" />
@@ -158,7 +158,7 @@ export const Navigation = () => {
             onClick={() => setShowMoreMenu(!showMoreMenu)}
             className={`flex flex-col items-center py-1 px-2.5 text-[11px] font-semibold transition-colors relative ${
               ['history', 'analytics', 'reminders', 'settings'].includes(activeTab)
-                ? 'text-emerald-500 font-bold'
+                ? 'text-slate-900 dark:text-white font-bold'
                 : 'text-slate-400 dark:text-slate-500'
             }`}
           >

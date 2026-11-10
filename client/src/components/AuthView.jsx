@@ -203,21 +203,17 @@ export const AuthView = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 transition-colors duration-200 overflow-y-auto">
-      <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-4 sm:my-8 transition-all">
+      <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden my-4 sm:my-8 transition-all">
         
         {/* Banner Header */}
-        <div className="bg-slate-50 dark:bg-slate-900/90 p-6 sm:p-8 text-center border-b border-slate-200 dark:border-slate-800 relative">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 mx-auto flex items-center justify-center mb-3 shadow-xl shadow-emerald-500/20 text-white">
-            <Home className="w-6 h-6 sm:w-7 sm:h-7" />
+        <div className="bg-slate-50 dark:bg-slate-900 p-6 sm:p-8 text-center border-b border-slate-200 dark:border-slate-800 relative">
+          <div className="w-12 h-12 rounded-xl bg-slate-900 text-white dark:bg-emerald-600 mx-auto flex items-center justify-center mb-3 shadow-xs">
+            <Home className="w-6 h-6" />
           </div>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/20 mb-2">
-            <Sparkles className="w-3.5 h-3.5" /> Room Expense Tracker
-          </span>
 
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
             {tab === 'login'
-              ? 'Welcome Back'
+              ? 'Sign In to Ledger'
               : tab === 'register'
               ? 'Create Account & Room'
               : tab === 'reset-link'
@@ -226,9 +222,9 @@ export const AuthView = () => {
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 font-medium">
             {tab === 'login'
-              ? 'Log in to track flat expenses, calculate settlements, and view analytics.'
+              ? 'Access your shared flat expenses, calculate settlements, and view records.'
               : tab === 'register'
-              ? 'Register your details and flat room to start tracking shared expenses.'
+              ? 'Register your profile and create a private flat room for your roommates.'
               : tab === 'reset-link'
               ? 'Enter and confirm your new secure password.'
               : 'Enter your registered email to receive a secure password reset link.'}
@@ -236,12 +232,12 @@ export const AuthView = () => {
 
           {/* Tab Switcher (Only on login or register) */}
           {(tab === 'login' || tab === 'register') && (
-            <div className="flex max-w-xs mx-auto mt-5 bg-slate-200 dark:bg-slate-950/80 p-1 rounded-2xl border border-slate-300 dark:border-slate-800">
+            <div className="flex max-w-xs mx-auto mt-5 bg-slate-200 dark:bg-slate-950 p-1 rounded-xl border border-slate-300 dark:border-slate-800">
               <button
                 onClick={() => { setTab('login'); setFormError(''); setFeedbackMsg(''); setError(null); }}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   tab === 'login'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -249,9 +245,9 @@ export const AuthView = () => {
               </button>
               <button
                 onClick={() => { setTab('register'); setFormError(''); setFeedbackMsg(''); setError(null); }}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   tab === 'register'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -672,24 +668,24 @@ export const AuthView = () => {
 
         </div>
 
-        {/* Verified Security & Privacy Guarantee */}
-        <div className="p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 dark:from-emerald-950/40 dark:via-slate-900 dark:to-blue-950/40 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
-          <div className="flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-300 font-black text-xs">
+        {/* Security & Isolation Guarantee */}
+        <div className="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="flex items-center justify-center gap-2 text-slate-800 dark:text-slate-200 font-bold text-xs">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>100% Secure & Private Room Platform</span>
+            <span>Encrypted Room Isolation Architecture</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-slate-600 dark:text-slate-400 text-center sm:text-left">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-slate-500 dark:text-slate-400 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-              <span><strong>Encrypted:</strong> Bcrypt-hashed credentials</span>
+              <span><strong>Encrypted:</strong> Salted bcrypt hashes</span>
             </div>
             <div className="flex items-center justify-center sm:justify-start gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
-              <span><strong>Isolated:</strong> Private flat rooms & zero data sharing</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+              <span><strong>Isolated:</strong> Private tenant database scope</span>
             </div>
             <div className="flex items-center justify-center sm:justify-start gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
-              <span><strong>Admin Controlled:</strong> Secure join approvals</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+              <span><strong>Admin Controlled:</strong> Invitation approvals</span>
             </div>
           </div>
         </div>

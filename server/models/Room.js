@@ -35,7 +35,7 @@ const roomSchema = new mongoose.Schema({
   deletionPolicy: {
     type: String,
     enum: ['anyone', 'admin_only'],
-    default: 'anyone'
+    default: 'admin_only'
   },
   notifyOnDelete: {
     type: Boolean,

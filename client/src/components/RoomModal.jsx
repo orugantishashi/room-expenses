@@ -40,17 +40,17 @@ export const RoomModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-fade-in">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 animate-fade-in">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         
         {/* Header */}
-        <div className="bg-gradient-to-br from-emerald-600 via-teal-600 to-slate-900 p-6 text-white text-center">
-          <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 mx-auto flex items-center justify-center mb-2">
-            <Home className="w-6 h-6 text-emerald-300" />
+        <div className="bg-slate-900 p-6 text-white text-center border-b border-slate-800">
+          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 mx-auto flex items-center justify-center mb-2.5">
+            <Home className="w-5 h-5 text-emerald-400" />
           </div>
-          <h2 className="text-xl font-extrabold">Welcome, {user?.name}!</h2>
-          <p className="text-xs text-emerald-100/80 mt-1">
-            Create a new room for your flat or join your roommates.
+          <h2 className="text-lg font-black text-white">Welcome, {user?.name}</h2>
+          <p className="text-xs text-slate-400 mt-1">
+            Create a private flat room or enter an invite code to join flatmates.
           </p>
         </div>
 

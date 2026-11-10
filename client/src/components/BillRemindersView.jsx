@@ -69,29 +69,29 @@ export const BillRemindersView = () => {
     <div className="space-y-6 animate-fade-in pb-16 md:pb-6">
       
       {/* Header */}
-      <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="unslop-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Bell className="w-6 h-6 text-amber-500" />
+          <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <Bell className="w-5 h-5 text-amber-500" />
             <span>Recurring Bill Reminders</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Track monthly bill due dates (Rent, Wi-Fi, Electricity) and convert to paid expenses with one click.
+            Track monthly bill schedules (Rent, Wi-Fi, Utilities) and flip paid statuses directly.
           </p>
         </div>
 
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow hover:shadow-md transition-all cursor-pointer self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-600 text-white font-bold text-xs shadow transition-all cursor-pointer self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" />
-          <span>{showAddForm ? 'Cancel' : '+ New Reminder'}</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>{showAddForm ? 'Close Form' : '+ Add Reminder'}</span>
         </button>
       </div>
 
       {/* Add Reminder Form Drawer */}
       {showAddForm && (
-        <form onSubmit={handleCreate} className="glass-card rounded-2xl p-5 space-y-4 border border-amber-200 dark:border-amber-900">
+        <form onSubmit={handleCreate} className="unslop-card rounded-2xl p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Create Bill Reminder
           </h3>
@@ -172,18 +172,18 @@ export const BillRemindersView = () => {
           return (
             <div
               key={rem._id}
-              className={`glass-card rounded-2xl p-5 space-y-3 transition-all ${
+              className={`unslop-card rounded-xl p-4 sm:p-5 space-y-3 transition-all ${
                 rem.isPaid
-                  ? 'border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/20 dark:bg-emerald-950/20 opacity-80'
+                  ? 'border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20 opacity-80'
                   : isOverdue
-                  ? 'border-rose-300 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/30'
-                  : 'border-slate-200 dark:border-slate-800'
+                  ? 'border-rose-500/40 bg-rose-50/20 dark:bg-rose-950/20'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
               }`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className={`p-2 rounded-xl text-white ${
-                    rem.isPaid ? 'bg-emerald-500' : isOverdue ? 'bg-rose-500' : 'bg-amber-500'
+                <div className="flex items-center gap-2.5">
+                  <div className={`p-2 rounded-lg text-white ${
+                    rem.isPaid ? 'bg-emerald-600' : isOverdue ? 'bg-rose-600' : 'bg-slate-900 dark:bg-slate-700'
                   }`}>
                     <Bell className="w-4 h-4" />
                   </div>
@@ -191,7 +191,7 @@ export const BillRemindersView = () => {
                     <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                       {rem.title}
                     </h3>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       Due on {rem.dueDate}th of every month
                     </span>
                   </div>
@@ -207,7 +207,7 @@ export const BillRemindersView = () => {
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                <span className="text-base font-black text-slate-900 dark:text-white font-mono tabular-nums">
                   {fmt(rem.amount)}
                 </span>
 

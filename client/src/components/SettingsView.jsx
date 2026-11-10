@@ -368,7 +368,7 @@ export const SettingsView = () => {
     <div className="space-y-6 animate-fade-in pb-16 md:pb-6">
       
       {/* Header */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Settings className="w-6 h-6 text-emerald-500" />
           <span>Room Settings & Profile Management</span>
@@ -388,7 +388,7 @@ export const SettingsView = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. ADMIN & USER PROFILE CARD (Bug 3)
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center font-bold">
@@ -522,7 +522,7 @@ export const SettingsView = () => {
       {/* ─────────────────────────────────────────────────────────────
           2. ROOM MEMBERS INFO & JOINED PERSONS (Bug 3)
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
         
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
           <div className="flex items-center gap-2.5">
@@ -557,7 +557,7 @@ export const SettingsView = () => {
 
         {/* If Admin: Editable Room Name */}
         {isAdmin && (
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200 dark:border-slate-800">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
             <form onSubmit={handleUpdateRoomName} className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="flex-1">
                 <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
@@ -725,127 +725,132 @@ export const SettingsView = () => {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          3. EXPENSE DELETION & NOTIFICATION SECURITY POLICY (Bug 6)
+          3. EXPENSE DELETION & NOTIFICATION SECURITY POLICY (Admin Only)
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-        
-        <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800/80 pb-3">
-          <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center font-bold">
-            <ShieldAlert className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span>Expense Deletion Controls & Room Notifications</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Configure whether anyone can delete expenses or if Admin approval/creator permissions are required, plus notification popups.
-            </p>
-          </div>
-        </div>
-
-        {policyMsg && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
-            <span>{policyMsg}</span>
-          </div>
-        )}
-
-        <div className="space-y-4">
+      {isAdmin && (
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
           
-          {/* Setting 1: Notify All Roommates on Deletion */}
-          <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800">
-            <div className="space-y-0.5 pr-4">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-emerald-500" />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Notify All Roommates When An Expense is Deleted
+          <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center font-bold">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Expense Deletion Controls & Room Notifications</span>
+                <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                  Admin Only
                 </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                When enabled, an instant alert banner pops up for all other roommates whenever an expense is removed.
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Choose who has permission to delete expenses (Everyone or Admin only), plus real-time deletion alert banners.
               </p>
             </div>
-            
-            <label className="relative inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={notifyOnDelete}
-                onChange={(e) => setNotifyOnDelete(e.target.checked)}
-                className="sr-only peer"
-              />
-              <div className="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:peer-focus:ring-emerald-800 peer-checked:bg-emerald-500"></div>
-            </label>
           </div>
 
-          {/* Setting 2: Deletion Permission */}
-          <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-            <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-              Expense Deletion Permission Policy
-            </label>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Choose who has permission to remove logged expenses:
-            </p>
+          {policyMsg && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+              <span>{policyMsg}</span>
+            </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
-                deletionPolicy === 'anyone'
-                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-500 text-emerald-900 dark:text-emerald-200 shadow-xs'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-              }`}>
-                <input
-                  type="radio"
-                  name="deletionPolicy"
-                  value="anyone"
-                  checked={deletionPolicy === 'anyone'}
-                  onChange={() => setDeletionPolicy('anyone')}
-                  className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                />
-                <div>
-                  <span className="text-xs font-bold block">Anyone Can Delete</span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Any flat roommate can delete expenses without restriction.
+          <div className="space-y-4">
+            
+            {/* Setting 1: Notify All Roommates on Deletion */}
+            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="space-y-0.5 pr-4">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-emerald-500" />
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Notify All Roommates When An Expense is Deleted
                   </span>
                 </div>
-              </label>
-
-              <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
-                deletionPolicy === 'admin_only'
-                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-500 text-emerald-900 dark:text-emerald-200 shadow-xs'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-              }`}>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  When enabled, an instant alert banner pops up for all other roommates whenever an expense is removed.
+                </p>
+              </div>
+              
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
                 <input
-                  type="radio"
-                  name="deletionPolicy"
-                  value="admin_only"
-                  checked={deletionPolicy === 'admin_only'}
-                  onChange={() => setDeletionPolicy('admin_only')}
-                  className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  type="checkbox"
+                  checked={notifyOnDelete}
+                  onChange={(e) => setNotifyOnDelete(e.target.checked)}
+                  className="sr-only peer"
                 />
-                <div>
-                  <span className="text-xs font-bold block">Admin & Creator Only</span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Only Room Admin or the person who added the expense can delete it.
-                  </span>
-                </div>
+                <div className="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:peer-focus:ring-emerald-800 peer-checked:bg-emerald-500"></div>
               </label>
             </div>
-          </div>
 
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              onClick={handleSaveSecurityPolicy}
-              disabled={savingPolicy}
-              className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs shadow transition-all cursor-pointer flex items-center gap-2"
-            >
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>{savingPolicy ? 'Saving Policy...' : 'Save Deletion Policy'}</span>
-            </button>
+            {/* Setting 2: Deletion Permission */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                Expense Deletion Permission Policy
+              </label>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Choose who is allowed to delete logged expenses:
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
+                  deletionPolicy === 'anyone'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-500 text-emerald-900 dark:text-emerald-200 shadow-xs'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="deletionPolicy"
+                    value="anyone"
+                    checked={deletionPolicy === 'anyone'}
+                    onChange={() => setDeletionPolicy('anyone')}
+                    className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <div>
+                    <span className="text-xs font-bold block">Anyone Can Delete</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Every flat roommate is permitted to delete expenses.
+                    </span>
+                  </div>
+                </label>
+
+                <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
+                  deletionPolicy === 'admin_only'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-500 text-emerald-900 dark:text-emerald-200 shadow-xs'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                }`}>
+                  <input
+                    type="radio"
+                    name="deletionPolicy"
+                    value="admin_only"
+                    checked={deletionPolicy === 'admin_only'}
+                    onChange={() => setDeletionPolicy('admin_only')}
+                    className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <div>
+                    <span className="text-xs font-bold block">Admin Only (Default)</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Only the Room Admin can delete expenses. Regular members cannot delete.
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={handleSaveSecurityPolicy}
+                disabled={savingPolicy}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs shadow transition-all cursor-pointer flex items-center gap-2"
+              >
+                <Check className="w-4 h-4 text-emerald-400" />
+                <span>{savingPolicy ? 'Saving Policy...' : 'Save Deletion Policy'}</span>
+              </button>
+            </div>
+
           </div>
 
         </div>
-
-      </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           4. MONTHLY BUDGET LIMIT & CURRENCY
@@ -853,7 +858,7 @@ export const SettingsView = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Monthly Budget Card */}
-        <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-emerald-500" />
             <span>Monthly Budget ({currencySymbol})</span>
@@ -877,7 +882,7 @@ export const SettingsView = () => {
         </div>
 
         {/* Currency Symbol Selector */}
-        <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <RefreshCw className="w-5 h-5 text-indigo-500" />
             <span>Currency Symbol</span>
@@ -905,7 +910,7 @@ export const SettingsView = () => {
       {/* ─────────────────────────────────────────────────────────────
           5. CUSTOM CATEGORIES MANAGER
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Tag className="w-5 h-5 text-teal-500" />
           <span>Category Manager</span>
@@ -952,7 +957,7 @@ export const SettingsView = () => {
       {/* ─────────────────────────────────────────────────────────────
           6. DATA MANAGEMENT (Restore / Backup)
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Data Backup & Restore
@@ -963,7 +968,7 @@ export const SettingsView = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors cursor-pointer">
+          <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer">
             <Upload className="w-4 h-4 text-indigo-500" />
             <span>Restore / Import JSON Backup</span>
             <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
@@ -975,7 +980,7 @@ export const SettingsView = () => {
           7. LEAVE ROOM (Available for all members)
          ───────────────────────────────────────────────────────────── */}
       {room && (
-        <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-rose-200/60 dark:border-rose-950/80 space-y-4 shadow-sm">
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-rose-300 dark:border-rose-950 space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 text-rose-600 dark:text-rose-400">
@@ -1001,7 +1006,7 @@ export const SettingsView = () => {
       {/* ─────────────────────────────────────────────────────────────
           8. DEVELOPER HELP, COMPLAINTS & FEEDBACK
          ───────────────────────────────────────────────────────────── */}
-      <div className="glass-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+      <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
         <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold">
             <LifeBuoy className="w-5 h-5" />

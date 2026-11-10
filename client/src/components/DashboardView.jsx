@@ -99,401 +99,299 @@ export const DashboardView = () => {
   const activeTransfersTo = settlement?.transfers?.filter(t => t.to.toLowerCase() === activeMemberName.toLowerCase()) || [];
 
   return (
-    <div className="space-y-4 sm:space-y-6 animate-fade-in pb-28 md:pb-8">
+    <div className="space-y-5 animate-fade-in pb-20 md:pb-8">
       
-      {/* 1. TOP PROMINENT CARD: Strict Room Monthly Budget & Expenditure Summary */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 p-4 sm:p-8 text-white shadow-2xl border border-emerald-500/20">
-        <div className="hidden sm:block absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
-
-        <div className="relative z-10 space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800/80 pb-3 sm:pb-4">
-            <div>
-              <div className="flex items-center gap-2 text-emerald-400 text-xs font-extrabold tracking-widest uppercase">
-                <Calendar className="w-4 h-4" />
-                <span>Strict Room Budget Tracker — {monthNames[selectedMonth - 1]} {selectedYear}</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black mt-1 text-white">
-                Monthly Expenditure Overview
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => openAddModal()}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-xs shadow-lg shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Expense</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('settings')}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700 transition-colors"
-              >
-                Edit Budget
-              </button>
-            </div>
-          </div>
-
-          {/* 3 Key Budget Metrics: Budget vs Debited Spent vs Remaining */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
-            {/* Monthly Budget */}
-            <div className="bg-slate-900/80 rounded-2xl p-4 border border-slate-800 space-y-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                Room Monthly Budget
-              </span>
-              <div className="text-2xl sm:text-3xl font-black text-white">
-                {fmt(budget.monthlyBudget)}
-              </div>
-              <span className="text-[11px] text-slate-400 block">
-                {budget.monthlyBudget === 0 ? 'Click Edit Budget to set limit' : 'Strict spending limit'}
-              </span>
-            </div>
-
-            {/* Total Debited / Spent */}
-            <div className="bg-slate-900/80 rounded-2xl p-4 border border-slate-800 space-y-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                Total Spent (Debited)
-              </span>
-              <div className="text-2xl sm:text-3xl font-black text-amber-400">
-                {fmt(metrics.totalCurrentMonth)}
-              </div>
-              <span className="text-[11px] text-slate-400 block">Total relative expenditures logged</span>
-            </div>
-
-            {/* Remaining Budget */}
-            <div className="bg-slate-900/80 rounded-2xl p-4 border border-slate-800 space-y-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                Remaining Budget
-              </span>
-              <div className={`text-2xl sm:text-3xl font-black ${
-                budget.remaining < 0 || (budget.monthlyBudget === 0 && metrics.totalCurrentMonth > 0)
-                  ? 'text-rose-400'
-                  : 'text-emerald-400'
-              }`}>
-                {fmt(budget.remaining)}
-              </div>
-              <div className="text-[11px] text-slate-400">
-                {budget.monthlyBudget === 0 ? (
-                  metrics.totalCurrentMonth > 0 ? (
-                    <span className="text-rose-400 font-bold flex items-center gap-1">
-                      ⚠️ Negative Balance (No budget set)
-                    </span>
-                  ) : (
-                    'No budget set yet'
-                  )
-                ) : budget.remaining < 0 ? (
-                  <span className="text-rose-400 font-bold flex items-center gap-1">
-                    ⚠️ Over Budget / Deficit
-                  </span>
-                ) : (
-                  'Safe budget balance'
-                )}
-              </div>
-            </div>
-
-          </div>
-
-          {/* Month-End Budget Expenditure Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs font-bold text-slate-300">
-              <span>Month-End Expenditure Usage ({budget.usagePercent}%)</span>
-              <span>{fmt(metrics.totalCurrentMonth)} of {fmt(budget.monthlyBudget)}</span>
-            </div>
-            <div className="w-full bg-slate-800 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
-              <div
-                className={`h-full transition-all duration-500 rounded-full ${
-                  budget.isExceeded
-                    ? 'bg-rose-500'
-                    : budget.usagePercent > 80
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500'
-                }`}
-                style={{ width: `${budget.usagePercent}%` }}
-              ></div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* 2. Personalized Active Member Header Banner */}
-      <div className="glass-card rounded-2xl p-6 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 border border-slate-800 text-white relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-500 flex items-center justify-center font-black text-2xl text-slate-950 shadow-lg shadow-emerald-500/20">
-              {activeMemberName.charAt(0).toUpperCase()}
-            </div>
-            <div>
+      {/* ─────────────────────────────────────────────────────────────
+          1. EXECUTIVE LEDGER COMMAND: Room Budget & Personal Standing
+         ───────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        
+        {/* Card 1 (Spans 2 cols): Room Balance & Budget Tracker */}
+        <div className="lg:col-span-2 unslop-card rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-black text-white">
-                  {activeMemberName}'s Personal Profile
-                </h2>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Active Member
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Room Total • {monthNames[selectedMonth - 1]} {selectedYear}
+                </span>
+                <span className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded text-[11px] tabular-nums ${
+                  isLess
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
+                }`}>
+                  {isLess ? <TrendingDown className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <TrendingUp className="w-3 h-3 text-amber-600 dark:text-amber-400" />}
+                  <span>{fmt(absDiff)} {isLess ? 'less' : 'more'} vs last month</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1">
-                Personal expense summary & settlement balance for {monthNames[selectedMonth - 1]} {selectedYear}
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => openAddModal()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors cursor-pointer active:scale-98"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Expense</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Big Tabular Spend Figure */}
+            <div className="pt-1">
+              <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tabular-nums tracking-tight">
+                {fmt(metrics.totalCurrentMonth)}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Total aggregate expenditures logged across all flatmates this month.
               </p>
             </div>
           </div>
 
-          {/* Quick Active Member Stats */}
-          <div className="flex items-center gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-            <div className="px-3 border-r border-slate-800 text-center">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">You Paid</span>
-              <span className="text-lg font-black text-emerald-400">{fmt(activeMemberData.totalPaid)}</span>
+          {/* Integrated Budget Bar */}
+          <div className="pt-5 mt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+            <div className="flex flex-wrap items-center justify-between text-xs gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Monthly Budget Limit:
+                </span>
+                <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                  {budget.monthlyBudget > 0 ? fmt(budget.monthlyBudget) : 'Not set'}
+                </span>
+                <button
+                  onClick={() => setActiveTab('settings')}
+                  className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer ml-1"
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div className="tabular-nums font-semibold text-xs">
+                {budget.monthlyBudget === 0 ? (
+                  metrics.totalCurrentMonth > 0 ? (
+                    <span className="text-amber-600 dark:text-amber-400">⚠️ No monthly limit set</span>
+                  ) : (
+                    <span className="text-slate-400">No budget configured</span>
+                  )
+                ) : budget.remaining < 0 ? (
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">
+                    Deficit: {fmt(Math.abs(budget.remaining))} ({budget.usagePercent}%)
+                  </span>
+                ) : (
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                    Remaining: {fmt(budget.remaining)} ({100 - budget.usagePercent}% left)
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="px-3 border-r border-slate-800 text-center">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Shared</span>
-              <span className="text-sm font-bold text-slate-200">{fmt(activeMemberData.sharedPaid)}</span>
-            </div>
-            <div className="px-3 text-center">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Status</span>
-              <span className={`text-xs font-black ${
-                activeMemberBalance?.netBalance > 0.01
-                  ? 'text-emerald-400'
-                  : activeMemberBalance?.netBalance < -0.01
-                  ? 'text-rose-400'
-                  : 'text-slate-300'
-              }`}>
-                {activeMemberBalance?.netBalance > 0.01
-                  ? `+${fmt(activeMemberBalance.netBalance)}`
-                  : activeMemberBalance?.netBalance < -0.01
-                  ? `-${fmt(Math.abs(activeMemberBalance.netBalance))}`
-                  : 'Settled'}
-              </span>
-            </div>
+
+            {/* Crisp Single Progress Track */}
+            {budget.monthlyBudget > 0 && (
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 rounded-full ${
+                    budget.isExceeded
+                      ? 'bg-rose-500'
+                      : budget.usagePercent > 85
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                  }`}
+                  style={{ width: `${Math.min(budget.usagePercent, 100)}%` }}
+                ></div>
+              </div>
+            )}
           </div>
         </div>
-      </div>
 
+        {/* Card 2 (Spans 1 col): Personal Standing ("Where You Stand") */}
+        <div className="unslop-card rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Your Position
+              </span>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {activeMemberName}
+              </span>
+            </div>
 
-      {/* Personal Settlement Alert Notice if member owes or receives */}
-      {(activeTransfersFrom.length > 0 || activeTransfersTo.length > 0) && (
-        <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-800/60 text-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-emerald-400" />
-            <span className="font-bold text-slate-200">
-              Personal Settlement Status for {activeMemberName}:
-            </span>
-            {activeTransfersFrom.map((t, idx) => (
-              <span key={idx} className="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 font-bold border border-rose-800">
-                You owe {t.to} {fmt(t.amount)}
-              </span>
-            ))}
-            {activeTransfersTo.map((t, idx) => (
-              <span key={idx} className="px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 font-bold border border-emerald-800">
-                {t.from} owes you {fmt(t.amount)}
-              </span>
-            ))}
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs text-slate-500 dark:text-slate-400">You Paid in Total:</span>
+                <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
+                  {fmt(activeMemberData.totalPaid)}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between text-xs text-slate-400">
+                <span>Shared / Personal:</span>
+                <span className="tabular-nums font-medium text-slate-600 dark:text-slate-300">
+                  {fmt(activeMemberData.sharedPaid)} / {fmt(activeMemberData.personalPaid)}
+                </span>
+              </div>
+            </div>
+
+            {/* Net Position Indicator */}
+            <div className="pt-2">
+              <div className={`p-3 rounded-xl border text-xs space-y-1 ${
+                activeMemberBalance?.netBalance > 0.01
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                  : activeMemberBalance?.netBalance < -0.01
+                  ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                  : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+              }`}>
+                <div className="flex items-center justify-between font-bold text-sm">
+                  <span>Settlement Status:</span>
+                  <span className="tabular-nums font-black text-base">
+                    {activeMemberBalance?.netBalance > 0.01
+                      ? `+${fmt(activeMemberBalance.netBalance)}`
+                      : activeMemberBalance?.netBalance < -0.01
+                      ? `-${fmt(Math.abs(activeMemberBalance.netBalance))}`
+                      : 'Settled Up'}
+                  </span>
+                </div>
+                <p className="text-[11px] opacity-80 leading-tight">
+                  {activeMemberBalance?.netBalance > 0.01
+                    ? 'Roommates owe you money to balance the shared expenses.'
+                    : activeMemberBalance?.netBalance < -0.01
+                    ? 'You owe roommates money to equalize shared expenses.'
+                    : 'Your balance is even. No pending dues.'}
+                </p>
+              </div>
+            </div>
           </div>
+
           <button
             onClick={() => setActiveTab('settlement')}
-            className="text-xs font-bold text-emerald-400 hover:underline cursor-pointer"
+            className="w-full mt-3 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
-            View Settlement →
+            <span>View Complete Settlement Matrix</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
-      )}
 
-      {/* Main Current Month Total Banner Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-slate-900 p-4 sm:p-8 text-white shadow-xl shadow-emerald-500/10">
-        <div className="hidden sm:block absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-emerald-100 text-xs sm:text-sm font-medium tracking-wide uppercase">
-              <Calendar className="w-4 h-4" />
-              <span>Room Total Expense — {monthNames[selectedMonth - 1]} {selectedYear}</span>
-            </div>
-            <div className="text-3xl sm:text-5xl font-black mt-1.5 sm:mt-2 tracking-tight">
-              {fmt(metrics.totalCurrentMonth)}
-            </div>
-
-            {/* Difference vs Previous Month */}
-            <div className="mt-2.5 sm:mt-3 flex items-center gap-2 text-xs sm:text-sm">
-              <span className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs ${
-                isLess ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30' : 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
-              }`}>
-                {isLess ? <TrendingDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300" /> : <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />}
-                <span>{fmt(absDiff)} {isLess ? 'less' : 'more'} vs last month</span>
-              </span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => openAddModal()}
-            className="self-start md:self-auto flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-white text-emerald-700 font-bold text-xs sm:text-sm shadow-lg shadow-black/10 hover:bg-emerald-50 active:scale-95 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span>Add New Expense</span>
-          </button>
-        </div>
       </div>
 
-      {/* 2. 4 Summary Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      {/* ─────────────────────────────────────────────────────────────
+          2. FOUR CRISP LEDGER METRIC TILES
+         ───────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Total This Month */}
-        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Total Month</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-              <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        <div className="unslop-card rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total Month</span>
+            <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <Receipt className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {fmt(metrics.totalCurrentMonth)}
           </div>
-          <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Overall expenses
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            Total room ledger
           </div>
         </div>
 
-        {/* Number of Expenses */}
-        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">No. of Entries</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        {/* Number of Entries */}
+        <div className="unslop-card rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Logged Entries</span>
+            <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <Zap className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {metrics.countExpenses}
           </div>
-          <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Logged entries
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            Individual receipts
           </div>
         </div>
 
         {/* Average Daily Expense */}
-        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Daily Avg</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        <div className="unslop-card rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Daily Average</span>
+            <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <Calendar className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {fmt(metrics.avgDailyExpense)}
           </div>
-          <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Average per day
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            Run-rate per calendar day
           </div>
         </div>
 
         {/* Highest Expense */}
-        <div className="rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-1.5 sm:mb-2">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Highest</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        <div className="unslop-card rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Highest Single</span>
+            <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <TrendingUp className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums truncate">
             {fmt(metrics.highestExpense)}
           </div>
-          <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" title={metrics.highestExpenseName}>
-            {metrics.highestExpenseName}
+          <div className="text-[11px] text-slate-400 mt-0.5 truncate" title={metrics.highestExpenseName}>
+            {metrics.highestExpenseName || 'No entries yet'}
           </div>
         </div>
 
       </div>
 
-      {/* 3. Monthly Budget & Warning Widget */}
-      <div className="rounded-2xl p-5 sm:p-6 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Monthly Budget Status</h3>
-            {budget.isExceeded && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900">
-                <AlertTriangle className="w-3.5 h-3.5" /> Exceeded!
-              </span>
-            )}
-          </div>
-          <button
-            onClick={() => setActiveTab('settings')}
-            className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
-          >
-            Edit Budget
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm py-2.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/60">
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Budget</span>
-            <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">{fmt(budget.monthlyBudget)}</span>
-          </div>
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Spent</span>
-            <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">{fmt(budget.spent)}</span>
-          </div>
-          <div>
-            <span className="text-slate-600 dark:text-slate-400 block text-[11px] font-semibold">Remaining</span>
-            <span className={`font-black text-sm sm:text-base ${budget.remaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-              {fmt(budget.remaining)}
-            </span>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div className="w-full bg-slate-200 dark:bg-slate-700 h-3 rounded-full overflow-hidden">
-          <div
-            className={`h-full transition-all duration-500 rounded-full ${
-              budget.isExceeded
-                ? 'bg-rose-500'
-                : budget.usagePercent > 80
-                ? 'bg-amber-500'
-                : 'bg-emerald-500'
-            }`}
-            style={{ width: `${budget.usagePercent}%` }}
-          ></div>
-        </div>
-      </div>
-
-      {/* 4. "Who Paid" Section & Quick Settlement side-by-side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* ─────────────────────────────────────────────────────────────
+          3. MEMBER CONTRIBUTION BREAKDOWN & SETTLEMENT FLOW MATRIX
+         ───────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         
-        {/* Who Paid Card */}
-        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-emerald-500" />
-              <span>Who Paid</span>
-            </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              Member Breakdown
+        {/* Column 1: Member Spending Contributions */}
+        <div className="unslop-card rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Member Contributions
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Proportion of room expenses paid by each flatmate
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              {whoPaid.length} {whoPaid.length === 1 ? 'member' : 'members'}
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {whoPaid.map((m, idx) => {
               const totalVal = metrics.totalCurrentMonth || 1;
               const percent = Math.round((m.totalPaid / totalVal) * 100);
-              const colors = ['from-emerald-500 to-teal-400', 'from-blue-500 to-indigo-400', 'from-purple-500 to-pink-400'];
-              const colorClass = colors[idx % colors.length];
 
               return (
-                <div key={m._id} className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl space-y-2 border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+                <div key={m._id || idx} className="p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl space-y-2 border border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-md bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center font-bold text-[10px]">
+                        {m.name ? m.name.charAt(0).toUpperCase() : idx + 1}
+                      </div>
                       <span>{m.name}</span>
+                      {m.name.toLowerCase() === activeMemberName.toLowerCase() && (
+                        <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">(You)</span>
+                      )}
                     </div>
-                    <div className="font-bold text-slate-900 dark:text-white">
-                      {fmt(m.totalPaid)}
+                    <div className="font-extrabold text-slate-900 dark:text-white tabular-nums">
+                      {fmt(m.totalPaid)} <span className="text-[10px] text-slate-400 font-normal">({percent}%)</span>
                     </div>
                   </div>
 
-                  <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                  {/* Clean Proportional Progress Track */}
+                  <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className={`h-full bg-gradient-to-r ${colorClass} transition-all duration-500 rounded-full`}
+                      className="h-full bg-slate-900 dark:bg-emerald-500 rounded-full transition-all duration-300"
                       style={{ width: `${percent}%` }}
                     ></div>
                   </div>
 
-                  <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
                     <span>Shared: {fmt(m.sharedPaid)}</span>
                     <span>Personal: {fmt(m.personalPaid)}</span>
                   </div>
@@ -503,71 +401,81 @@ export const DashboardView = () => {
           </div>
         </div>
 
-        {/* Quick Settlement Summary Card */}
-        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-teal-500" />
-              <span>Settlement Summary</span>
-            </h3>
-            <button
-              onClick={() => setActiveTab('settlement')}
-              className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
-            >
-              <span>Full Details</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            Equal share per member: <strong className="text-slate-800 dark:text-slate-200">{fmt(settlement.equalSharePerMember)}</strong>
-          </div>
-
-          {settlement.transfers && settlement.transfers.length > 0 ? (
-            <div className="space-y-2.5">
-              {settlement.transfers.map((t, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
-                    <span className="font-bold text-slate-900 dark:text-white">{t.from}</span>
-                    <ArrowRight className="w-4 h-4 text-emerald-500" />
-                    <span className="font-bold text-slate-900 dark:text-white">{t.to}</span>
-                  </div>
-                  <span className="font-extrabold text-sm text-emerald-700 dark:text-emerald-300">
-                    {fmt(t.amount)}
-                  </span>
-                </div>
-              ))}
+        {/* Column 2: Simplified Settlement Action Flow */}
+        <div className="unslop-card rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Settlement Flow
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Minimum direct cash transfers needed to settle all dues
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveTab('settlement')}
+                className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              >
+                <span>Full Ledger</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-          ) : (
-            <div className="p-6 text-center text-slate-500 dark:text-slate-400 text-xs bg-slate-50 dark:bg-slate-800/40 rounded-xl">
-              🎉 All members are equal! No pending settlement debts.
+
+            {settlement.transfers && settlement.transfers.length > 0 ? (
+              <div className="space-y-2.5">
+                {settlement.transfers.map((t, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80"
+                  >
+                    <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      <span className="font-bold text-slate-900 dark:text-white px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700">
+                        {t.from}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="font-bold text-slate-900 dark:text-white px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700">
+                        {t.to}
+                      </span>
+                    </div>
+
+                    <div className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
+                      {fmt(t.amount)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-6 text-center text-xs text-slate-400 space-y-1">
+                <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-1.5" />
+                <p className="font-bold text-slate-700 dark:text-slate-300">No pending transfers</p>
+                <p>All shared room expenses are completely settled up.</p>
+              </div>
+            )}
+          </div>
+
+          {/* Category Chart Summary (Integrated cleanly at bottom) */}
+          {categoryLabels.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Expense Category Distribution
+                </span>
+                <button
+                  onClick={() => setActiveTab('analytics')}
+                  className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  View Details →
+                </button>
+              </div>
+              <div className="h-40 relative">
+                <Doughnut data={chartData} options={chartOptions} />
+              </div>
             </div>
           )}
         </div>
 
       </div>
-
-      {/* 5. Category Analysis Quick Chart */}
-      {categoryLabels.length > 0 && (
-        <div className="rounded-2xl p-5 sm:p-6 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <PieIcon className="w-5 h-5 text-indigo-500" />
-              <span>Category Breakdown</span>
-            </h3>
-            <button
-              onClick={() => setActiveTab('analytics')}
-              className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
-            >
-              View Analytics
-            </button>
-          </div>
-
-          <div className="h-56">
-            <Doughnut data={chartData} options={chartOptions} />
-          </div>
-        </div>
-      )}
 
     </div>
   );

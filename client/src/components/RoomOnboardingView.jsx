@@ -174,7 +174,7 @@ export const RoomOnboardingView = () => {
   // Case 2: Not in a room -> Options to Join with Code or Create a New Room
   return (
     <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 transition-colors duration-200 overflow-y-auto">
-      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-6">
+      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden my-6">
         
         {/* Top Header */}
         <div className="p-5 sm:p-8 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-center relative">
@@ -194,24 +194,24 @@ export const RoomOnboardingView = () => {
             </button>
           </div>
 
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 mx-auto flex items-center justify-center mb-3 shadow-xl shadow-emerald-500/20 text-white">
-            <Home className="w-7 h-7" />
+          <div className="w-12 h-12 rounded-xl bg-slate-900 text-white dark:bg-emerald-600 mx-auto flex items-center justify-center mb-3 shadow-sm">
+            <Home className="w-6 h-6" />
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-            Welcome, {user?.name}!
+            Welcome, {user?.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-            To start tracking expenses, join your roommates' existing room or create a new room for your flat.
+            To start tracking flat expenses, join your roommates' existing room or create a new room.
           </p>
 
           {/* Toggle Tabs */}
-          <div className="flex max-w-md mx-auto mt-6 bg-slate-200 dark:bg-slate-950/80 p-1 rounded-2xl border border-slate-300 dark:border-slate-800">
+          <div className="flex max-w-md mx-auto mt-6 bg-slate-200 dark:bg-slate-950 p-1 rounded-xl border border-slate-300 dark:border-slate-800">
             <button
               onClick={() => { setMode('join'); setFormErr(''); setFeedback(''); }}
-              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 mode === 'join'
-                  ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -220,9 +220,9 @@ export const RoomOnboardingView = () => {
             </button>
             <button
               onClick={() => { setMode('create'); setFormErr(''); setFeedback(''); }}
-              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 mode === 'create'
-                  ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >

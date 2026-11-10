@@ -52,23 +52,23 @@ export const PendingRequestsModal = ({ isOpen, onClose }) => {
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-fade-in"
     >
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         
         {/* Header */}
-        <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 p-5 text-white flex items-center justify-between border-b border-slate-800">
+        <div className="bg-slate-900 p-5 text-white flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold">
               <ShieldCheck className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white flex items-center gap-2">
-                Room Join Requests
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-bold">
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <span>Room Join Requests</span>
+                <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-bold font-mono">
                   {pendingRequests.length}
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                {room?.roomName} (Code: <strong className="text-emerald-400">{room?.roomCode}</strong>)
+                {room?.roomName} (Code: <strong className="text-emerald-400 font-mono">{room?.roomCode}</strong>)
               </p>
             </div>
           </div>

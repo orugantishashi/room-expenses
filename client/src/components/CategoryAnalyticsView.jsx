@@ -30,8 +30,8 @@ export const CategoryAnalyticsView = () => {
         label: 'Spending',
         data: values,
         backgroundColor: colors.slice(0, labels.length),
-        borderWidth: 2,
-        borderRadius: 8
+        borderWidth: 1,
+        borderRadius: 4
       }
     ]
   };
@@ -60,24 +60,24 @@ export const CategoryAnalyticsView = () => {
     <div className="space-y-6 animate-fade-in pb-16 md:pb-6">
       
       {/* Header */}
-      <div className="glass-card rounded-2xl p-6">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <PieIcon className="w-6 h-6 text-indigo-500" />
-          <span>Category Expense Analytics</span>
+      <div className="unslop-card rounded-2xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <PieIcon className="w-5 h-5 text-emerald-500" />
+          <span>Category Analytics — {monthNames[selectedMonth - 1]} {selectedYear}</span>
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Visual spending breakdown by category for {monthNames[selectedMonth - 1]} {selectedYear}.
+          Detailed category-level distribution and comparative volume for logged expenses.
         </p>
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         
         {/* Donut Chart Card */}
-        <div className="glass-card rounded-2xl p-6 space-y-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <PieIcon className="w-5 h-5 text-emerald-500" />
-            <span>Distribution Donut</span>
+        <div className="unslop-card rounded-2xl p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <PieIcon className="w-4 h-4 text-emerald-500" />
+            <span>Category Distribution</span>
           </h3>
 
           <div className="h-64 flex items-center justify-center">
@@ -90,10 +90,10 @@ export const CategoryAnalyticsView = () => {
         </div>
 
         {/* Bar Chart Card */}
-        <div className="glass-card rounded-2xl p-6 space-y-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart2 className="w-5 h-5 text-blue-500" />
-            <span>Category Ranking Bar Chart</span>
+        <div className="unslop-card rounded-2xl p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <BarChart2 className="w-4 h-4 text-blue-500" />
+            <span>Comparative Ranking</span>
           </h3>
 
           <div className="h-64">
@@ -108,11 +108,16 @@ export const CategoryAnalyticsView = () => {
       </div>
 
       {/* Category List Details */}
-      <div className="glass-card rounded-2xl p-6 space-y-4">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Tag className="w-5 h-5 text-teal-500" />
-          <span>Category Spend Summary</span>
-        </h3>
+      <div className="unslop-card rounded-2xl p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="space-y-0.5 border-b border-slate-200 dark:border-slate-800/80 pb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Tag className="w-4 h-4 text-emerald-500" />
+            <span>Category Spending Breakdown</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Ranked ledger of all expense categories with proportional monthly contribution.
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {categoryEntries.map(([catName, amount], idx) => {
@@ -122,22 +127,22 @@ export const CategoryAnalyticsView = () => {
             return (
               <div
                 key={catName}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2"
+                className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 space-y-2.5 transition-all shadow-xs"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div
-                      className="w-3 h-3 rounded-full"
+                      className="w-3 h-3 rounded-full shrink-0 ring-2 ring-white/10"
                       style={{ backgroundColor: colors[idx % colors.length] }}
                     ></div>
-                    <span className="font-bold text-xs text-slate-800 dark:text-slate-200">{catName}</span>
+                    <span className="font-bold text-xs text-slate-800 dark:text-slate-100">{catName}</span>
                   </div>
-                  <span className="font-extrabold text-sm text-slate-900 dark:text-white">{fmt(amount)}</span>
+                  <span className="font-mono font-bold text-xs text-slate-900 dark:text-white tabular-nums">{fmt(amount)}</span>
                 </div>
 
                 <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-500"
+                    className="h-full rounded-full transition-all duration-300"
                     style={{
                       width: `${pct}%`,
                       backgroundColor: colors[idx % colors.length]
@@ -145,8 +150,9 @@ export const CategoryAnalyticsView = () => {
                   ></div>
                 </div>
 
-                <div className="text-[11px] text-slate-400 flex justify-between">
-                  <span>{pct}% of month total</span>
+                <div className="text-[11px] flex justify-between font-mono tabular-nums">
+                  <span className="font-sans font-medium text-slate-600 dark:text-slate-300">{pct}% of month</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{fmt(amount)}</span>
                 </div>
               </div>
             );

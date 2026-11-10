@@ -42,6 +42,7 @@ export const ExpenseList = () => {
 
   const { room, isAdmin } = useAuth();
   const roomMembers = room?.members || [];
+  const canDelete = Boolean(isAdmin || room?.deletionPolicy === 'anyone');
 
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -134,18 +135,18 @@ export const ExpenseList = () => {
     <div className="space-y-6 animate-fade-in pb-16 md:pb-6">
       
       {/* Top Header & Export Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card rounded-2xl p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 unslop-card rounded-2xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Receipt className="w-6 h-6 text-emerald-500" />
-            <span>Expense List — {monthNames[selectedMonth - 1]} {selectedYear}</span>
+          <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <Receipt className="w-5 h-5 text-emerald-500" />
+            <span>Expense Ledger — {monthNames[selectedMonth - 1]} {selectedYear}</span>
           </h2>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Showing {expenses.length} {expenses.length === 1 ? 'expense entry' : 'expense entries'}
+              Showing <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{expenses.length}</span> {expenses.length === 1 ? 'entry' : 'entries'}
             </span>
             <span className="text-xs text-slate-300 dark:text-slate-700">•</span>
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {isFiltered ? 'Filtered Total:' : 'Total:'} {loading ? 'Calculating...' : fmt(filteredTotal)}
             </span>
           </div>
@@ -154,17 +155,17 @@ export const ExpenseList = () => {
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <button
             onClick={exportCSV}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
           >
             <Download className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Export CSV</span>
+            <span>CSV</span>
           </button>
           <button
             onClick={exportJSON}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
           >
             <Download className="w-3.5 h-3.5 text-blue-500" />
-            <span>Export JSON</span>
+            <span>JSON</span>
           </button>
         </div>
       </div>
@@ -177,7 +178,7 @@ export const ExpenseList = () => {
       )}
 
       {/* Filter and Search Bar Container */}
-      <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="unslop-card rounded-2xl p-4 sm:p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         
         {/* Search Bar */}
         <div className="relative">
@@ -187,7 +188,7 @@ export const ExpenseList = () => {
             placeholder="Search expense description..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -202,7 +203,7 @@ export const ExpenseList = () => {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
             >
               <option value="All">All Categories</option>
               {categories.map((c) => (
@@ -219,7 +220,7 @@ export const ExpenseList = () => {
             <select
               value={memberFilter}
               onChange={(e) => setMemberFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
             >
               <option value="All">All Members</option>
               {roomMembers.map((m) => (
@@ -236,7 +237,7 @@ export const ExpenseList = () => {
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
             >
               <option value="All">All Types</option>
               <option value="shared">Shared Only</option>
@@ -252,7 +253,7 @@ export const ExpenseList = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
             >
               <option value="dateDesc">Newest First</option>
               <option value="dateAsc">Oldest First</option>
@@ -307,81 +308,77 @@ export const ExpenseList = () => {
           <span>Loading expenses...</span>
         </div>
       ) : expenses.length === 0 ? (
-        <div className="glass-card rounded-2xl p-12 text-center space-y-3">
-          <Receipt className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto" />
-          <h3 className="text-base font-bold text-slate-700 dark:text-slate-300">
+        <div className="unslop-card rounded-2xl p-12 text-center space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <Receipt className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
             No expenses found
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Try adjusting your search filters or click "+ Add Expense" to log a new payment.
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+            Try adjusting your search filters or click "+ Add Expense" to log a new payment for this room.
           </p>
           <button
             onClick={() => openAddModal()}
-            className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs shadow hover:bg-emerald-600 transition-colors"
+            className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs shadow transition-colors cursor-pointer"
           >
             + Add Expense
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {expenses.map((exp) => (
             <div
               key={exp._id}
-              className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-emerald-300 dark:hover:border-emerald-800 transition-all shadow-sm"
+              className="unslop-card rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all shadow-xs"
             >
-              {/* Expense Info formatted as requested:
-                  ₹1,500 — Monthly Grocery
-                  Groceries • Paid by Member 2
-                  16 Sep 2026 */}
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-black text-slate-900 dark:text-white">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="text-lg font-black text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
                     {fmt(exp.amount)}
                   </span>
-                  <span className="text-slate-400 font-light">—</span>
-                  <span className="text-base font-bold text-slate-800 dark:text-slate-100">
+                  <span className="text-slate-300 dark:text-slate-600 select-none">/</span>
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     {exp.description}
                   </span>
                   {exp.expenseType === 'personal' && (
-                    <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
                       Personal
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
                     {exp.category}
                   </span>
-                  <span>•</span>
-                  <span>Paid by <strong className="text-slate-700 dark:text-slate-300">{exp.paidBy?.name || 'Member'}</strong></span>
+                  <span className="text-slate-400 dark:text-slate-600">•</span>
+                  <span>Paid by <strong className="text-slate-900 dark:text-slate-100 font-bold">{exp.paidBy?.name || 'Member'}</strong></span>
                 </div>
 
-                <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-2">
-                  <span>{formatDate(exp.date)}</span>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <span className="font-mono tabular-nums font-medium">{formatDate(exp.date)}</span>
                   {exp.notes && (
                     <>
-                      <span>•</span>
-                      <span className="italic truncate max-w-xs">{exp.notes}</span>
+                      <span className="text-slate-400 dark:text-slate-600">•</span>
+                      <span className="italic truncate max-w-xs text-slate-600 dark:text-slate-300">{exp.notes}</span>
                     </>
                   )}
                 </div>
               </div>
 
-              {/* Action Buttons: Edit & Delete (Delete restricted to Admin only) */}
-              <div className="flex items-center gap-2 self-end sm:self-center">
+              {/* Action Buttons: Edit & Delete (Delete restricted by Room Admin policy) */}
+              <div className="flex items-center gap-1.5 self-end sm:self-center">
                 <button
                   onClick={() => openAddModal(exp)}
-                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer"
+                  className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   title="Edit Expense"
                 >
                   <Edit2 className="w-4 h-4" />
                 </button>
-                {isAdmin && (
+                {canDelete && (
                   <button
                     onClick={() => setConfirmDeleteId(exp._id)}
-                    className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-                    title="Delete Expense (Admin Only)"
+                    className="p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                    title={isAdmin ? "Delete Expense (Admin)" : "Delete Expense"}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -392,17 +389,17 @@ export const ExpenseList = () => {
           ))}
 
           {/* Bottom Total of Filtered Selection */}
-          <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-sm mt-4">
+          <div className="unslop-card rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 mt-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black shadow-md shadow-emerald-500/20">
-                <Receipt className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-lg bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold">
+                <Receipt className="w-4 h-4 text-emerald-400" />
               </div>
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>{isFiltered ? 'Total for Selected Filter' : 'Total of All Expenses'}</span>
+                  <span>{isFiltered ? 'Filtered Subtotal' : 'Total Month Spend'}</span>
                   {isFiltered && (
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      Filtered
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      Active Filter
                     </span>
                   )}
                 </h4>
@@ -418,7 +415,7 @@ export const ExpenseList = () => {
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                 Total Amount
               </span>
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <span className="text-xl font-black text-slate-900 dark:text-white font-mono tabular-nums">
                 {loading ? 'Calculating...' : fmt(filteredTotal)}
               </span>
             </div>
