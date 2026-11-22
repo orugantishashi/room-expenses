@@ -4,39 +4,77 @@ import { useExpenses } from '../context/ExpenseContext';
 import { getSocket } from '../services/socket';
 import { Bell, X, Receipt, ArrowUpRight, Sparkles, Trash2 } from 'lucide-react';
 
-// Gentle 2-tone pleasant Web Audio chime
+// Shared persistent AudioContext to satisfy modern browser autoplay policies
+let sharedAudioCtx = null;
+
+const getAudioContext = () => {
+  if (!sharedAudioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      sharedAudioCtx = new AudioContextClass();
+    }
+  }
+  if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+};
+
+// Listen once for first user interaction (click/touch/keydown) to unlock Web Audio on mobile/Chrome
+if (typeof window !== 'undefined') {
+  const unlockAudio = () => {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    window.removeEventListener('click', unlockAudio);
+    window.removeEventListener('touchstart', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('click', unlockAudio, { passive: true });
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+}
+
+// Clear and vibrant 2-tone chime for notifications
 const playNotificationSound = () => {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const ctx = getAudioContext();
+    if (!ctx) return;
 
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+
+    const now = ctx.currentTime;
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gainNode = ctx.createGain();
 
-    osc1.type = 'sine';
+    osc1.type = 'triangle';
     osc2.type = 'sine';
 
-    osc1.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-    osc1.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
+    // Tone 1: D5 (587.33 Hz) jumping to A5 (880 Hz)
+    osc1.frequency.setValueAtTime(587.33, now);
+    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.12);
 
-    osc2.frequency.setValueAtTime(440, ctx.currentTime + 0.05); // A4
-    osc2.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.2); // E5
+    // Tone 2: A4 (440 Hz) transitioning to E5 (659.25 Hz)
+    osc2.frequency.setValueAtTime(440, now + 0.05);
+    osc2.frequency.exponentialRampToValueAtTime(659.25, now + 0.2);
 
-    gainNode.gain.setValueAtTime(0.12, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    gainNode.gain.setValueAtTime(0.3, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
 
     osc1.connect(gainNode);
     osc2.connect(gainNode);
     gainNode.connect(ctx.destination);
 
-    osc1.start();
-    osc2.start();
-    osc1.stop(ctx.currentTime + 0.45);
-    osc2.stop(ctx.currentTime + 0.45);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.5);
+    osc2.stop(now + 0.5);
   } catch (e) {
-    // Audio autoplay restrictions or unsupported
+    console.warn('Audio playback error:', e);
   }
 };
 

@@ -1,12 +1,15 @@
 import React from 'react';
 import { useExpenses } from '../context/ExpenseContext';
+import { LoadingScreen } from './LoadingScreen';
 import { Scale, ArrowRight, CheckCircle2, User, Info, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export const SettlementView = () => {
   const { dashboardData, currencySymbol, selectedMonth, selectedYear, monthNames } = useExpenses();
 
-  if (!dashboardData) return null;
+  if (!dashboardData) {
+    return <LoadingScreen message="Calculating split settlements & balances..." emoji="⚖️" />;
+  }
 
   const { settlement } = dashboardData;
   const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;

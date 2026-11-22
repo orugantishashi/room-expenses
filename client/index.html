@@ -4,30 +4,122 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#10b981" />
-    <meta name="description" content="Modern Shared Room Expense Tracker & Debt Settlement Manager for 3 members." />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="description" content="EquiRoom — Personal & Room Expenses, Simplified. Track personal spends and shared flat settlements in one place." />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <title>Room Expense Tracker — Shared Flat Management</title>
+    <title>EquiRoom — Personal & Room Expenses, Simplified</title>
     <script>
       (function() {
         try {
           var saved = localStorage.getItem('theme');
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          var isDark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
             document.documentElement.classList.add('dark');
+            document.documentElement.style.backgroundColor = '#090d16';
           } else {
             document.documentElement.classList.remove('dark');
+            document.documentElement.style.backgroundColor = '#f8fafc';
           }
         } catch(e) {}
       })();
     </script>
+    <style>
+      /* Prevent initial white screen flash before React hydrates */
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+      }
+      html.dark, html.dark body {
+        background-color: #090d16 !important;
+        color: #f1f5f9;
+      }
+      html:not(.dark), html:not(.dark) body {
+        background-color: #f8fafc !important;
+        color: #0f172a;
+      }
+      /* Fallback pre-hydration loader inside #root */
+      #initial-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        z-index: 9999;
+      }
+      html.dark #initial-loader {
+        background-color: #090d16;
+        color: #f1f5f9;
+      }
+      html:not(.dark) #initial-loader {
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      .loader-emoji-box {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        margin-bottom: 16px;
+        animation: pulseSubtle 1.8s ease-in-out infinite;
+      }
+      html.dark .loader-emoji-box {
+        background-color: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+      html:not(.dark) .loader-emoji-box {
+        background-color: #ecfdf5;
+        border: 1px solid #a7f3d0;
+      }
+      .loader-spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #10b981;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-bottom: 12px;
+      }
+      .loader-title {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 4px;
+        letter-spacing: -0.01em;
+      }
+      .loader-sub {
+        font-size: 11px;
+        opacity: 0.65;
+        font-weight: 500;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes pulseSubtle {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+      }
+    </style>
   </head>
   <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-200 min-h-screen">
-    <div id="root"></div>
+    <div id="root">
+      <div id="initial-loader">
+        <div class="loader-emoji-box">
+          <span>📊</span>
+        </div>
+        <div class="loader-spinner"></div>
+        <div class="loader-title">Opening Flat Ledger...</div>
+        <div class="loader-sub">Loading saved records & room settings</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
       // Strip Netlify injected feedback drawer & "Powered by Netlify" widget

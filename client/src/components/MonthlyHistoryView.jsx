@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useExpenses } from '../context/ExpenseContext';
 import { expenseAPI } from '../services/api';
+import { LoadingScreen } from './LoadingScreen';
 import { History, TrendingUp, TrendingDown, ArrowRight, Calendar } from 'lucide-react';
 
 export const MonthlyHistoryView = ({ setActiveTab }) => {
@@ -138,7 +139,7 @@ export const MonthlyHistoryView = ({ setActiveTab }) => {
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-xs text-slate-400 font-mono">Loading archive records...</div>
+          <LoadingScreen message="Loading historical billing archives..." emoji="📜" />
         ) : (
           <div className="space-y-2">
             {monthlyTotals.map((item) => {

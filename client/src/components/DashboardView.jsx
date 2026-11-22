@@ -1,6 +1,7 @@
 import React from 'react';
 import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
+import { LoadingScreen } from './LoadingScreen';
 import {
   TrendingDown,
   TrendingUp,
@@ -34,11 +35,7 @@ export const DashboardView = () => {
   } = useExpenses();
 
   if (!dashboardData) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-emerald-500 border-t-transparent"></div>
-      </div>
-    );
+    return <LoadingScreen message="Loading room financial dashboard..." emoji="💰" />;
   }
 
   const { metrics, whoPaid, budget, settlement, categoryTotals } = dashboardData;

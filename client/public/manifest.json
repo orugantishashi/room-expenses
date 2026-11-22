@@ -1,6 +1,6 @@
 {
-  "short_name": "RoomExpenses",
-  "name": "Room Expense Tracker & Settlement",
+  "short_name": "EquiRoom",
+  "name": "EquiRoom — Personal & Room Expenses, Simplified",
   "icons": [
     {
       "src": "/icon.svg",

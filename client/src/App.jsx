@@ -45,6 +45,29 @@ const MainLayout = ({ isDarkMode, setIsDarkMode }) => {
         {activeTab === 'settings' && <SettingsView />}
       </main>
 
+      {/* Global Footer */}
+      <footer className="mt-auto border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/60 py-4 px-4 transition-colors">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div>
+            <p className="font-semibold text-slate-700 dark:text-slate-300 text-center sm:text-left">
+              © 2026 EquiRoom. All Rights Reserved.
+            </p>
+            <p className="text-[11px] text-slate-400 text-center sm:text-left">
+              Personal & Room Expenses, Simplified.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 font-medium">
+            <span>Support:</span>
+            <a
+              href="mailto:solodeveloper.team@gmail.com"
+              className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
+            >
+              solodeveloper.team@gmail.com
+            </a>
+          </div>
+        </div>
+      </footer>
+
       <AddExpenseModal />
       <ExpenseNotificationBanner />
     </div>
@@ -53,17 +76,32 @@ const MainLayout = ({ isDarkMode, setIsDarkMode }) => {
 
 export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
-    return localStorage.getItem('theme') === 'dark' || window.matchMedia('(prefers-color-scheme: dark)').matches;
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    } catch (e) {
+      return false;
+    }
   });
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
+    try {
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.style.backgroundColor = '#090d16';
+        localStorage.setItem('theme', 'dark');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', '#090d16');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.backgroundColor = '#f8fafc';
+        localStorage.setItem('theme', 'light');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', '#10b981');
+      }
+    } catch (e) {}
   }, [isDarkMode]);
 
   return (

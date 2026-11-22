@@ -40,7 +40,8 @@ export const roomAPI = {
   rejectJoinRequest: (userId) => API.post('/rooms/reject-request', { userId }),
   cancelJoinRequest: () => API.post('/rooms/cancel-request'),
   leaveRoom: () => API.post('/rooms/leave'),
-  removeMember: (memberId) => API.delete(`/rooms/members/${memberId}`)
+  removeMember: (memberId) => API.delete(`/rooms/members/${memberId}`),
+  transferAdmin: (newAdminId) => API.put('/rooms/transfer-admin', { newAdminId })
 };
 
 export const feedbackAPI = {

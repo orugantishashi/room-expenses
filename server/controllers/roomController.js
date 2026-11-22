@@ -559,3 +559,69 @@ exports.removeMember = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// @desc    Transfer Room Admin role to another member
+// @route   PUT /api/rooms/transfer-admin
+exports.transferAdmin = async (req, res) => {
+  try {
+    if (!req.user.roomId) {
+      return res.status(400).json({ success: false, message: 'You are not in a room.' });
+    }
+
+    const roomId = req.user.roomId._id || req.user.roomId;
+    const room = await Room.findById(roomId);
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found.' });
+    }
+
+    // Must be current admin
+    if (room.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only the current Room Admin can transfer admin ownership.' });
+    }
+
+    const { newAdminId } = req.body;
+    if (!newAdminId) {
+      return res.status(400).json({ success: false, message: 'Target new admin ID is required.' });
+    }
+
+    if (newAdminId === req.user._id.toString()) {
+      return res.status(400).json({ success: false, message: 'You are already the Room Admin.' });
+    }
+
+    const isMember = room.members.some(m => m.toString() === newAdminId.toString());
+    if (!isMember) {
+      return res.status(400).json({ success: false, message: 'New admin must be an existing room member.' });
+    }
+
+    const targetUser = await User.findById(newAdminId);
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'Target user not found.' });
+    }
+
+    // Transfer admin
+    room.createdBy = targetUser._id;
+    await room.save();
+
+    const populatedRoom = await Room.findById(roomId)
+      .populate('members', 'name email _id')
+      .populate('pendingRequests.user', 'name email _id');
+
+    if (req.io) {
+      req.io.to(roomId.toString()).emit('room:updated', populatedRoom);
+      req.io.to(roomId.toString()).emit('room:admin_transferred', {
+        roomId,
+        newAdmin: { _id: targetUser._id, name: targetUser.name, email: targetUser.email },
+        previousAdmin: { _id: req.user._id, name: req.user.name }
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Admin privileges successfully transferred to ${targetUser.name}!`,
+      data: populatedRoom
+    });
+  } catch (error) {
+    console.error('Transfer admin error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

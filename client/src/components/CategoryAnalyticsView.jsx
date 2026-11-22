@@ -1,5 +1,6 @@
 import React from 'react';
 import { useExpenses } from '../context/ExpenseContext';
+import { LoadingScreen } from './LoadingScreen';
 import { PieChart as PieIcon, BarChart2, Tag } from 'lucide-react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
 import { Doughnut, Bar } from 'react-chartjs-2';
@@ -9,7 +10,9 @@ ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarEle
 export const CategoryAnalyticsView = () => {
   const { dashboardData, currencySymbol, selectedMonth, selectedYear, monthNames } = useExpenses();
 
-  if (!dashboardData) return null;
+  if (!dashboardData) {
+    return <LoadingScreen message="Analyzing expense category breakdown..." emoji="📈" />;
+  }
 
   const { categoryTotals } = dashboardData;
   const fmt = (val) => `${currencySymbol}${Number(val || 0).toLocaleString('en-IN')}`;

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
+import { LoadingScreen } from './LoadingScreen';
 import {
   Search,
   Filter,
@@ -303,10 +304,7 @@ export const ExpenseList = () => {
 
       {/* Expense Entries List */}
       {loading ? (
-        <div className="py-12 text-center text-slate-500">
-          <div className="animate-spin rounded-full h-8 w-8 border-3 border-emerald-500 border-t-transparent mx-auto mb-2"></div>
-          <span>Loading expenses...</span>
-        </div>
+        <LoadingScreen message="Fetching room expenses..." emoji="🧾" />
       ) : expenses.length === 0 ? (
         <div className="unslop-card rounded-2xl p-12 text-center space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <Receipt className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />

@@ -77,9 +77,12 @@ export const Header = ({ isDarkMode, setIsDarkMode }) => {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate tracking-tight">
-                    Room Expense Tracker
+                    EquiRoom
                   </h1>
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate hidden md:block">
+                  Personal & Room Expenses, Simplified.
+                </p>
                 {room && (
                   <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">{room.roomName}</span>

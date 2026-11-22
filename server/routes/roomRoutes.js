@@ -10,12 +10,14 @@ const {
   cancelJoinRequest,
   updateRoom,
   leaveRoom,
-  removeMember
+  removeMember,
+  transferAdmin
 } = require('../controllers/roomController');
 const { protect } = require('../middleware/auth');
 
 router.post('/create', protect, createRoom);
 router.put('/update', protect, updateRoom);
+router.put('/transfer-admin', protect, transferAdmin);
 router.post('/join', protect, joinRoom);
 router.get('/current', protect, getCurrentRoom);
 router.get('/pending-requests', protect, getPendingRequests);

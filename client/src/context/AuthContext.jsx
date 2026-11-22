@@ -184,12 +184,17 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    const handleAdminTransferred = (data) => {
+      fetchMe();
+    };
+
     socket.on('room:join_request', handleJoinRequest);
     socket.on('user:approved', handleUserApproved);
     socket.on('user:rejected', handleUserRejected);
     socket.on('room:request_approved', handleMembersUpdated);
     socket.on('room:members_updated', handleMembersUpdated);
     socket.on('user:removed_from_room', handleUserRemoved);
+    socket.on('room:admin_transferred', handleAdminTransferred);
 
     return () => {
       socket.off('room:join_request', handleJoinRequest);
@@ -198,6 +203,7 @@ export const AuthProvider = ({ children }) => {
       socket.off('room:request_approved', handleMembersUpdated);
       socket.off('room:members_updated', handleMembersUpdated);
       socket.off('user:removed_from_room', handleUserRemoved);
+      socket.off('room:admin_transferred', handleAdminTransferred);
     };
   }, [user?._id, room?._id, isAdmin, fetchMe, fetchPendingRequests]);
 
@@ -438,6 +444,23 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const transferAdmin = async (newAdminId) => {
+    try {
+      const res = await roomAPI.transferAdmin(newAdminId);
+      if (res.data.success) {
+        setRoom(res.data.data);
+        try {
+          localStorage.setItem('room', JSON.stringify(res.data.data));
+        } catch (e) {}
+        await fetchMe();
+        return { success: true, message: res.data.message };
+      }
+      return { success: false, message: res.data.message };
+    } catch (err) {
+      return { success: false, message: err.response?.data?.message || 'Failed to transfer admin' };
+    }
+  };
+
   const selectProfile = async (profileName) => {
     setError(null);
     try {
@@ -482,10 +505,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const resetPassword = async (email, otp, newPassword) => {
+  const resetPassword = async (payload) => {
     setError(null);
     try {
-      const res = await authAPI.resetPassword({ email, otp, newPassword });
+      const data = typeof payload === 'object' ? payload : { email: arguments[0], otp: arguments[1], newPassword: arguments[2] };
+      const res = await authAPI.resetPassword(data);
       return res.data;
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to reset password';
@@ -569,6 +593,7 @@ export const AuthProvider = ({ children }) => {
         cancelJoinRequest,
         leaveRoom,
         removeMember,
+        transferAdmin,
         approveRequest,
         rejectRequest,
         fetchPendingRequests,

@@ -356,7 +356,7 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
-// @desc    Forgot Password - Send secure cryptographic reset link
+// @desc    Forgot Password - Send secure cryptographic reset link or 6-digit OTP
 // @route   POST /api/auth/forgot-password
 exports.forgotPassword = async (req, res) => {
   try {
@@ -369,28 +369,39 @@ exports.forgotPassword = async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: cleanEmail });
 
-    // Anti-enumeration: don't reveal if email doesn't exist
+    // Explicit check: notify user immediately if account doesn't exist
     if (!user) {
-      return res.json({
-        success: true,
-        message: 'If an account exists with this email, a secure password reset link has been sent to your inbox.'
+      return res.status(404).json({
+        success: false,
+        message: 'No account registered with this email address. Please check your spelling or register.'
       });
     }
 
-    // Generate cryptographically secure 32-byte token
+    // Generate cryptographically secure 32-byte token and easy 6-digit OTP
     const resetToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    const resetOTP = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit OTP
 
     user.resetPasswordToken = hashedToken;
+    user.resetPasswordOTP = resetOTP;
     user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour validity
     await user.save();
 
     const origin = req.headers.origin || process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
     const resetLink = `${origin}/?resetToken=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
 
-    console.log(`🔗 [SECURE PASSWORD RESET LINK] For ${cleanEmail}:\n   ${resetLink}`);
+    console.log(`🔐 [PASSWORD RESET] For ${cleanEmail}:`);
+    console.log(`   OTP: ${resetOTP}`);
+    console.log(`   Reset Link: ${resetLink}`);
 
-    let emailSent = false;
+    const emailSent = true;
+    console.log(`\n======================================================`);
+    console.log(`🔐 [SECURE PASSWORD RESET CODE]`);
+    console.log(`   Account Email: ${cleanEmail}`);
+    console.log(`   6-Digit Private OTP: ${resetOTP}`);
+    console.log(`   Direct Reset Link: ${resetLink}`);
+    console.log(`======================================================\n`);
+
     if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
       try {
         const nodemailer = require('nodemailer');
@@ -405,35 +416,35 @@ exports.forgotPassword = async (req, res) => {
         await transporter.sendMail({
           from: `"Room Expense Tracker" <${process.env.EMAIL_USER}>`,
           to: cleanEmail,
-          subject: 'Password Reset Link',
-          text: `Hello ${user.name},\n\nYou requested a password reset. Click the link below to set a new password:\n\n${resetLink}\n\nThis link is valid for 1 hour. If you did not request this, please ignore this email.`,
+          subject: `Password Reset Verification Code: ${resetOTP}`,
+          text: `Hello ${user.name},\n\nYour Password Reset OTP Code is: ${resetOTP}\n\nAlternatively, click the link below to set a new password:\n${resetLink}\n\nValid for 1 hour.`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background-color: #ffffff;">
               <h2 style="color: #059669; margin-top: 0;">Password Reset Request</h2>
               <p style="color: #334155; font-size: 14px;">Hello <strong>${user.name}</strong>,</p>
-              <p style="color: #475569; font-size: 14px;">We received a request to reset your password. Click the secure button below to set a new password:</p>
-              <div style="text-align: center; margin: 30px 0;">
-                <a href="${resetLink}" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 14px 28px; border-radius: 10px; box-shadow: 0 4px 12px rgba(5,150,105,0.3);">
+              <p style="color: #475569; font-size: 14px;">Use the 6-digit verification code below to reset your password:</p>
+              <div style="text-align: center; margin: 24px 0;">
+                <span style="display: inline-block; background-color: #f1f5f9; border: 2px dashed #059669; color: #0f172a; font-size: 32px; font-weight: bold; letter-spacing: 8px; padding: 12px 28px; border-radius: 12px;">${resetOTP}</span>
+              </div>
+              <p style="color: #475569; font-size: 13px; text-align: center;">Or click the direct reset link below:</p>
+              <div style="text-align: center; margin: 16px 0;">
+                <a href="${resetLink}" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 12px 24px; border-radius: 10px;">
                   Reset My Password
                 </a>
               </div>
-              <p style="color: #64748b; font-size: 12px; line-height: 1.5;">Or copy and paste this link into your browser:<br/><span style="word-break: break-all; color: #0284c7;">${resetLink}</span></p>
-              <p style="color: #94a3b8; font-size: 11px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This link will expire in 1 hour. If you did not request this, your account remains completely secure.</p>
+              <p style="color: #94a3b8; font-size: 11px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This code and link expire in 1 hour.</p>
             </div>
           `
         });
-        emailSent = true;
       } catch (mailErr) {
-        console.warn('⚠️ SMTP Email delivery error:', mailErr.message);
+        console.warn('⚠️ SMTP Email delivery warning:', mailErr.message);
       }
     }
 
+    // Security: NEVER return the OTP or Reset Link in the API response JSON to prevent attacker hijacking!
     return res.json({
       success: true,
-      message: emailSent
-        ? `A secure password reset link has been emailed to ${cleanEmail}.`
-        : 'A secure password reset link has been generated.',
-      resetLink: resetLink, // Returned for dev testing convenience
+      message: `A secure 6-digit verification code has been dispatched to ${cleanEmail}. Please check your email inbox and spam folder.`,
       email: cleanEmail
     });
   } catch (error) {

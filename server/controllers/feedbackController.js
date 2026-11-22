@@ -12,7 +12,7 @@ exports.submitFeedback = async (req, res) => {
     const senderEmail = (email && email.trim()) || (req.user && req.user.email) || 'Not provided';
     const typeLabel = feedbackType || 'General Feedback';
     const feedbackSubject = subject && subject.trim() ? subject.trim() : `${typeLabel} from ${senderName}`;
-    const targetEmail = 'shashikumark055@gmail.com';
+    const targetEmail = 'solodeveloper.team@gmail.com';
 
     console.log(`📩 [HELP/FEEDBACK RECEIVED] Type: ${typeLabel} | From: ${senderName} (${senderEmail}) | Subject: ${feedbackSubject}`);
     console.log(`📝 Message: ${message}`);
