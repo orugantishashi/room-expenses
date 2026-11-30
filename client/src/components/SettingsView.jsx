@@ -41,9 +41,16 @@ export const SettingsView = () => {
     setCurrencySymbol,
     selectedMonth,
     selectedYear,
+    monthNames,
     dashboardData,
     refreshData
   } = useExpenses();
+
+  const monthList = monthNames || [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  const currentMonthName = monthList[(selectedMonth - 1) % 12] || 'This Month';
 
   const {
     room,
@@ -948,7 +955,7 @@ export const SettingsView = () => {
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Target spending limit for shared room expenses in {monthNames[selectedMonth - 1]} {selectedYear}. All roommates receive automated email alerts at 80% and 100%.
+            Target spending limit for shared room expenses in {currentMonthName} {selectedYear}. All roommates receive automated email alerts at 80% and 100%.
           </p>
 
           <div className="flex items-center gap-3">
