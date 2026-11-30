@@ -151,6 +151,7 @@ app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/budget', require('./routes/budgetRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/reminders', require('./routes/reminderRoutes'));
+app.use('/api/savings', require('./routes/savingRoutes'));
 app.use('/api/feedback', require('./routes/feedbackRoutes'));
 
 // Health check endpoint
@@ -162,8 +163,14 @@ app.get('/api/health', (req, res) => {
 const clientDist = path.join(__dirname, '../client/dist');
 if (require('fs').existsSync(clientDist)) {
   app.use(express.static(clientDist, {
-    maxAge: '1h',
     setHeaders: (res, filePath) => {
+      if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      } else if (filePath.includes('assets')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      }
       if (filePath.endsWith('.css')) {
         res.setHeader('Content-Type', 'text/css');
       } else if (filePath.endsWith('.js')) {
@@ -176,6 +183,7 @@ if (require('fs').existsSync(clientDist)) {
     if (req.path.startsWith('/api') || req.path.startsWith('/assets/')) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#090d16" />
     <meta name="description" content="EquiRoom — Personal & Room Expenses, Simplified. Track personal spends and shared flat settlements in one place." />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -107,6 +110,17 @@
         0%, 100% { transform: scale(1); }
         50% { transform: scale(1.06); }
       }
+      /* Suppress Netlify injected widgets cleanly via CSS (Zero JavaScript layout thrashing) */
+      netlify-drawer, [data-netlify-drawer], #netlify-badge, .netlify-drawer-container, iframe[src*="netlify"], div[class*="feedback-drawer"] {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+        position: absolute !important;
+        z-index: -9999 !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
     </style>
   </head>
   <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-200 min-h-screen">
@@ -116,33 +130,36 @@
           <span>📊</span>
         </div>
         <div class="loader-spinner"></div>
-        <div class="loader-title">Opening Flat Ledger...</div>
-        <div class="loader-sub">Loading saved records & room settings</div>
+        <div class="loader-title">Opening EquiRoom...</div>
+        <div class="loader-sub">Personal & Room Expenses, Simplified</div>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      // Strip Netlify injected feedback drawer & "Powered by Netlify" widget
+      // Non-blocking cleanup of any injected Netlify drawer DOM nodes during browser idle time
       (function() {
-        function removeNetlifyBadge() {
+        var clean = function() {
           try {
-            var badges = document.querySelectorAll('netlify-drawer, [data-netlify-drawer], #netlify-badge, .netlify-drawer-container, iframe[src*="netlify"], div[class*="feedback-drawer"]');
+            var badges = document.querySelectorAll('netlify-drawer, [data-netlify-drawer], #netlify-badge, .netlify-drawer-container, div[class*="feedback-drawer"]');
             for (var i = 0; i < badges.length; i++) {
               badges[i].remove();
             }
           } catch (e) {}
-        }
-        removeNetlifyBadge();
-        if (typeof MutationObserver !== 'undefined') {
-          var observer = new MutationObserver(removeNetlifyBadge);
-          observer.observe(document.documentElement, { childList: true, subtree: true });
+        };
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(clean);
+        } else {
+          setTimeout(clean, 1200);
         }
       })();
     </script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW reg error:', err));
+          navigator.serviceWorker.register('/sw.js').then((registration) => {
+            // Check for service worker updates immediately on page load
+            registration.update();
+          }).catch(err => console.log('SW reg error:', err));
         });
       }
     </script>

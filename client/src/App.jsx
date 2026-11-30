@@ -9,6 +9,7 @@ import { SettlementView } from './components/SettlementView';
 import { MonthlyHistoryView } from './components/MonthlyHistoryView';
 import { CategoryAnalyticsView } from './components/CategoryAnalyticsView';
 import { BillRemindersView } from './components/BillRemindersView';
+import { SavingsView } from './components/SavingsView';
 import { SettingsView } from './components/SettingsView';
 import { AddExpenseModal } from './components/AddExpenseModal';
 import { AuthView } from './components/AuthView';
@@ -38,6 +39,7 @@ const MainLayout = ({ isDarkMode, setIsDarkMode }) => {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-safe">
         {activeTab === 'dashboard' && <DashboardView />}
         {activeTab === 'expenses' && <ExpenseList />}
+        {activeTab === 'savings' && <SavingsView />}
         {activeTab === 'settlement' && <SettlementView />}
         {activeTab === 'history' && <MonthlyHistoryView />}
         {activeTab === 'analytics' && <CategoryAnalyticsView />}

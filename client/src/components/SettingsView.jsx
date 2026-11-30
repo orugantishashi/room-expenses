@@ -91,6 +91,9 @@ export const SettingsView = () => {
 
   // 4. Budget & Category state
   const [budgetInput, setBudgetInput] = useState(dashboardData?.budget?.monthlyBudget || 25000);
+  const [personalBudgetInput, setPersonalBudgetInput] = useState(dashboardData?.personalBudget?.monthlyBudget || 10000);
+  const [savingPersonalBudget, setSavingPersonalBudget] = useState(false);
+  const [personalBudgetMsg, setPersonalBudgetMsg] = useState('');
   const [newCatName, setNewCatName] = useState('');
   const [savingBudget, setSavingBudget] = useState(false);
   const [addingCat, setAddingCat] = useState(false);
@@ -128,6 +131,12 @@ export const SettingsView = () => {
       setBudgetInput(dashboardData.budget.monthlyBudget);
     }
   }, [dashboardData?.budget?.monthlyBudget]);
+
+  useEffect(() => {
+    if (dashboardData?.personalBudget?.monthlyBudget !== undefined) {
+      setPersonalBudgetInput(dashboardData.personalBudget.monthlyBudget);
+    }
+  }, [dashboardData?.personalBudget?.monthlyBudget]);
 
   // Escape key handler for confirmation modals
   useEffect(() => {
@@ -232,15 +241,36 @@ export const SettingsView = () => {
       await budgetAPI.setBudget({
         amount: parseFloat(budgetInput),
         month: selectedMonth,
-        year: selectedYear
+        year: selectedYear,
+        budgetType: 'room'
       });
       refreshData();
-      setMsg('Monthly budget updated!');
-      setTimeout(() => setMsg(''), 3000);
+      setMsg('Room monthly budget updated! Alerts active for 80% & 100%.');
+      setTimeout(() => setMsg(''), 4000);
     } catch (err) {
       console.error(err);
     } finally {
       setSavingBudget(false);
+    }
+  };
+
+  const handleSavePersonalBudget = async () => {
+    if (!personalBudgetInput || personalBudgetInput <= 0) return;
+    setSavingPersonalBudget(true);
+    try {
+      await budgetAPI.setBudget({
+        amount: parseFloat(personalBudgetInput),
+        month: selectedMonth,
+        year: selectedYear,
+        budgetType: 'personal'
+      });
+      refreshData();
+      setPersonalBudgetMsg('Personal monthly budget updated! Alerts active for 80% & 100%.');
+      setTimeout(() => setPersonalBudgetMsg(''), 4000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingPersonalBudget(false);
     }
   };
 
@@ -891,22 +921,42 @@ export const SettingsView = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          4. MONTHLY BUDGET LIMIT & CURRENCY
+          4. MONTHLY BUDGET LIMITS & EMAIL ALERTS
          ───────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
-        {/* Monthly Budget Card */}
+        {/* Room Monthly Budget Card */}
         <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <DollarSign className="w-5 h-5 text-emerald-500" />
-            <span>Monthly Budget ({currencySymbol})</span>
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-emerald-500" />
+              <span>Room Budget ({currencySymbol})</span>
+            </h3>
+            {dashboardData?.budget?.notified100 ? (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                🚨 100% Exceeded Alert Sent
+              </span>
+            ) : dashboardData?.budget?.notified80 ? (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                ⚠️ 80% Warning Alert Sent
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                📧 Alerts Active (80% & 100%)
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Target spending limit for shared room expenses in {monthNames[selectedMonth - 1]} {selectedYear}. All roommates receive automated email alerts at 80% and 100%.
+          </p>
 
           <div className="flex items-center gap-3">
             <input
               type="number"
               value={budgetInput}
               onChange={(e) => setBudgetInput(e.target.value)}
+              placeholder="e.g. 25000"
               className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-base focus:ring-2 focus:ring-emerald-500 outline-none"
             />
             <button
@@ -914,8 +964,115 @@ export const SettingsView = () => {
               disabled={savingBudget}
               className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow transition-all cursor-pointer shrink-0"
             >
-              {savingBudget ? 'Saving...' : 'Save Budget'}
+              {savingBudget ? 'Saving...' : 'Save Room Budget'}
             </button>
+          </div>
+          {msg && (
+            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 animate-fade-in flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{msg}</span>
+            </p>
+          )}
+        </div>
+
+        {/* Personal Monthly Budget Card */}
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <User className="w-5 h-5 text-indigo-500" />
+              <span>Personal Budget ({currencySymbol})</span>
+            </h3>
+            {dashboardData?.personalBudget?.notified100 ? (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                🚨 100% Exceeded Alert Sent
+              </span>
+            ) : dashboardData?.personalBudget?.notified80 ? (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                ⚠️ 80% Warning Alert Sent
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                📧 Personal Alerts Active
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Your individual spending limit for personal expenses. Alerts are sent strictly to your email address ({user?.email || 'registered email'}).
+          </p>
+
+          <div className="flex items-center gap-3">
+            <input
+              type="number"
+              value={personalBudgetInput}
+              onChange={(e) => setPersonalBudgetInput(e.target.value)}
+              placeholder="e.g. 10000"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-base focus:ring-2 focus:ring-indigo-500 outline-none"
+            />
+            <button
+              onClick={handleSavePersonalBudget}
+              disabled={savingPersonalBudget}
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition-all cursor-pointer shrink-0"
+            >
+              {savingPersonalBudget ? 'Saving...' : 'Save Personal Budget'}
+            </button>
+          </div>
+          {personalBudgetMsg && (
+            <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 animate-fade-in flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{personalBudgetMsg}</span>
+            </p>
+          )}
+        </div>
+
+        {/* Email Budget Alert System Overview Card */}
+        <div className="unslop-card rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm md:col-span-2">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-amber-500" />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                Email Budget Alert Notification System
+              </h4>
+            </div>
+            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+              dashboardData?.budget?.emailConfigured
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+            }`}>
+              {dashboardData?.budget?.emailConfigured ? '🟢 Gmail SMTP Connected' : '🟡 Credentials Pending (EMAIL_USER / EMAIL_PASS)'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                80% Budget Warning
+              </span>
+              <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                Dispatches a warning email when spending reaches 80% of budget with remaining amount & usage %.
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                100% Budget Exceeded
+              </span>
+              <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                Dispatches an alert when spending reaches or exceeds 100%, highlighting exact excess expenditure.
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Duplicate Prevention
+              </span>
+              <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                Alerts are sent only once per budget period. Notification statuses automatically reset when a new month begins.
+              </p>
+            </div>
           </div>
         </div>
 

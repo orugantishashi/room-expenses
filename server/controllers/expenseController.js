@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Expense = require('../models/Expense');
+const { evaluateBudgetAlerts } = require('../services/budgetAlertService');
 
 // @desc    Get all expenses for the current user's room
 // @route   GET /api/expenses
@@ -189,6 +190,15 @@ exports.createExpense = async (req, res) => {
       req.io.to(roomId.toString()).emit('expense:created', populatedExpense);
     }
 
+    // Trigger asynchronous budget threshold checks (does not block HTTP response)
+    evaluateBudgetAlerts({
+      roomId: expense.roomId,
+      userId: expense.paidBy,
+      date: expense.date,
+      expenseType: expense.expenseType,
+      io: req.io
+    });
+
     return res.status(201).json({
       success: true,
       expense: populatedExpense,
@@ -213,6 +223,12 @@ exports.updateExpense = async (req, res) => {
     if (roomId && expense.roomId.toString() !== roomId.toString()) {
       return res.status(403).json({ success: false, message: 'Unauthorized room access' });
     }
+
+    // Preserve previous state for budget period recalculation if date/type changed
+    const oldDate = new Date(expense.date);
+    const oldExpenseType = expense.expenseType;
+    const oldPaidBy = expense.paidBy;
+    const oldRoomId = expense.roomId;
 
     const { amount, description, category, paidBy, expenseType, date, notes, recurring, frequency } = req.body;
 
@@ -239,6 +255,27 @@ exports.updateExpense = async (req, res) => {
 
     if (req.io && roomId) {
       req.io.to(roomId.toString()).emit('expense:updated', updatedExpense);
+    }
+
+    // Trigger asynchronous budget threshold checks for new and previous periods
+    evaluateBudgetAlerts({
+      roomId: expense.roomId,
+      userId: expense.paidBy,
+      date: expense.date,
+      expenseType: expense.expenseType,
+      io: req.io
+    });
+
+    const isMonthDiff = oldDate.getMonth() !== expense.date.getMonth() || oldDate.getFullYear() !== expense.date.getFullYear();
+    const isTypeDiff = oldExpenseType !== expense.expenseType;
+    if (isMonthDiff || isTypeDiff) {
+      evaluateBudgetAlerts({
+        roomId: oldRoomId,
+        userId: oldPaidBy,
+        date: oldDate,
+        expenseType: oldExpenseType,
+        io: req.io
+      });
     }
 
     return res.json({
@@ -279,6 +316,10 @@ exports.deleteExpense = async (req, res) => {
 
     const expenseDesc = expense.description;
     const expenseAmt = expense.amount;
+    const delDate = new Date(expense.date);
+    const delType = expense.expenseType;
+    const delPaidBy = expense.paidBy;
+    const delRoomId = expense.roomId;
 
     await expense.deleteOne();
 
@@ -291,6 +332,15 @@ exports.deleteExpense = async (req, res) => {
         notify: true
       });
     }
+
+    // Trigger asynchronous budget threshold checks to adjust alert tracking if spend dropped
+    evaluateBudgetAlerts({
+      roomId: delRoomId,
+      userId: delPaidBy,
+      date: delDate,
+      expenseType: delType,
+      io: req.io
+    });
 
     return res.json({
       success: true,

@@ -50,6 +50,21 @@ export const ExpenseProvider = ({ children }) => {
   const [typeFilter, setTypeFilter] = useState('All'); // All, shared, personal
   const [sortBy, setSortBy] = useState('dateDesc');
 
+  // Clear stale cached data if room changes to ensure immediate up-to-date values
+  useEffect(() => {
+    if (room?._id) {
+      try {
+        const lastRoom = localStorage.getItem('last_active_room_id');
+        if (lastRoom && lastRoom !== room._id) {
+          localStorage.removeItem('cached_dashboard');
+          localStorage.removeItem('cached_expenses');
+          localStorage.removeItem('cached_categories');
+        }
+        localStorage.setItem('last_active_room_id', room._id);
+      } catch (e) {}
+    }
+  }, [room?._id]);
+
   // Debounce search term to prevent network request spam & UI lag
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -187,23 +202,61 @@ export const ExpenseProvider = ({ children }) => {
     socket.on('expense:updated', handleRealtimeUpdate);
     socket.on('expense:deleted', handleRealtimeUpdate);
     socket.on('budget:updated', handleRealtimeUpdate);
+    socket.on('budget:alert', handleRealtimeUpdate);
     socket.on('category:created', handleRealtimeUpdate);
     socket.on('category:deleted', handleRealtimeUpdate);
     socket.on('reminder:created', handleRealtimeUpdate);
     socket.on('reminder:updated', handleRealtimeUpdate);
     socket.on('reminder:deleted', handleRealtimeUpdate);
+    // On socket reconnect / connect, re-sync all ledger figures
+    socket.on('connect', handleRealtimeUpdate);
+    socket.on('reconnect', handleRealtimeUpdate);
+
+    // Auto-refresh when tab gains focus, window becomes visible, or network comes back online
+    const handleFocus = () => {
+      if (refreshRef.current) {
+        refreshRef.current();
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && refreshRef.current) {
+        refreshRef.current();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleFocus);
 
     return () => {
       socket.off('expense:created', handleRealtimeUpdate);
       socket.off('expense:updated', handleRealtimeUpdate);
       socket.off('expense:deleted', handleRealtimeUpdate);
       socket.off('budget:updated', handleRealtimeUpdate);
+      socket.off('budget:alert', handleRealtimeUpdate);
       socket.off('category:created', handleRealtimeUpdate);
       socket.off('category:deleted', handleRealtimeUpdate);
       socket.off('reminder:created', handleRealtimeUpdate);
       socket.off('reminder:updated', handleRealtimeUpdate);
       socket.off('reminder:deleted', handleRealtimeUpdate);
+      socket.off('connect', handleRealtimeUpdate);
+      socket.off('reconnect', handleRealtimeUpdate);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleFocus);
     };
+  }, [room?._id]);
+
+  // Periodic background sync every 60s while tab is visible
+  useEffect(() => {
+    if (!room?._id) return;
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible' && refreshRef.current) {
+        refreshRef.current();
+      }
+    }, 60000);
+    return () => clearInterval(interval);
   }, [room?._id]);
 
   // Handle Month Navigation

@@ -38,7 +38,7 @@ export const DashboardView = () => {
     return <LoadingScreen message="Loading room financial dashboard..." emoji="💰" />;
   }
 
-  const { metrics, whoPaid, budget, settlement, categoryTotals } = dashboardData;
+  const { metrics, whoPaid, budget, personalBudget, settlement, categoryTotals } = dashboardData;
 
   // Formatting helper with proper negative value support (-₹500 instead of ₹-500)
   const fmt = (val) => {
@@ -146,7 +146,7 @@ export const DashboardView = () => {
           {/* Integrated Budget Bar */}
           <div className="pt-5 mt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
             <div className="flex flex-wrap items-center justify-between text-xs gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">
                   Monthly Budget Limit:
                 </span>
@@ -159,6 +159,23 @@ export const DashboardView = () => {
                 >
                   Edit
                 </button>
+
+                {/* Email Alert Status Pill */}
+                {budget.monthlyBudget > 0 && (
+                  budget.notified100 ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                      🚨 100% Exceeded Alert Sent
+                    </span>
+                  ) : budget.notified80 ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                      ⚠️ 80% Warning Alert Sent
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                      📧 Alerts Active
+                    </span>
+                  )
+                )}
               </div>
 
               <div className="tabular-nums font-semibold text-xs">
@@ -253,6 +270,46 @@ export const DashboardView = () => {
                 </p>
               </div>
             </div>
+
+            {/* Personal Budget Progress & Alert Indicator */}
+            {personalBudget?.monthlyBudget > 0 && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Personal Budget:</span>
+                  <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                    {fmt(personalBudget.spent)} / {fmt(personalBudget.monthlyBudget)} ({personalBudget.usagePercent}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-300 rounded-full ${
+                      personalBudget.isExceeded
+                        ? 'bg-rose-500'
+                        : personalBudget.usagePercent > 85
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500'
+                    }`}
+                    style={{ width: `${Math.min(personalBudget.usagePercent, 100)}%` }}
+                  ></div>
+                </div>
+                {personalBudget.notified100 ? (
+                  <p className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1">
+                    <span>🚨</span>
+                    <span>100% Personal Budget Exceeded Alert Sent</span>
+                  </p>
+                ) : personalBudget.notified80 ? (
+                  <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
+                    <span>⚠️</span>
+                    <span>80% Personal Budget Warning Alert Sent</span>
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-slate-400 flex items-center gap-1">
+                    <span>📧</span>
+                    <span>Personal Email Alerts Active</span>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <button

@@ -78,4 +78,11 @@ export const reminderAPI = {
   deleteReminder: (id) => API.delete(`/reminders/${id}`)
 };
 
+export const savingAPI = {
+  getSavings: (params) => API.get('/savings', { params }),
+  createSaving: (data) => API.post('/savings', data),
+  updateSaving: (id, data) => API.put(`/savings/${id}`, data),
+  deleteSaving: (id) => API.delete(`/savings/${id}`)
+};
+
 export default API;

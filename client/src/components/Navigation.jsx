@@ -10,7 +10,8 @@ import {
   Settings,
   History,
   MoreHorizontal,
-  X
+  X,
+  PiggyBank
 } from 'lucide-react';
 
 export const Navigation = () => {
@@ -22,6 +23,7 @@ export const Navigation = () => {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'expenses', label: 'Expenses', icon: Receipt },
+    { id: 'savings', label: 'Savings', icon: PiggyBank },
     { id: 'settlement', label: 'Settlement', icon: Scale },
     { id: 'history', label: 'History', icon: History },
     { id: 'analytics', label: 'Analytics', icon: PieChart },
@@ -157,7 +159,7 @@ export const Navigation = () => {
           <button
             onClick={() => setShowMoreMenu(!showMoreMenu)}
             className={`flex flex-col items-center py-1 px-2.5 text-[11px] font-semibold transition-colors relative ${
-              ['history', 'analytics', 'reminders', 'settings'].includes(activeTab)
+              ['savings', 'history', 'analytics', 'reminders', 'settings'].includes(activeTab)
                 ? 'text-slate-900 dark:text-white font-bold'
                 : 'text-slate-400 dark:text-slate-500'
             }`}
@@ -190,6 +192,20 @@ export const Navigation = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => handleMobileTab('savings')}
+                className={`p-3.5 rounded-2xl border flex items-center gap-3 font-semibold text-xs transition-all ${
+                  activeTab === 'savings'
+                    ? 'bg-emerald-500 text-white border-emerald-500'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                  <PiggyBank className="w-5 h-5" />
+                </div>
+                <span>Savings</span>
+              </button>
+
               <button
                 onClick={() => handleMobileTab('analytics')}
                 className={`p-3.5 rounded-2xl border flex items-center gap-3 font-semibold text-xs transition-all ${

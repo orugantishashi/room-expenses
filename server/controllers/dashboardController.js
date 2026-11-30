@@ -190,12 +190,37 @@ exports.getDashboardData = async (req, res) => {
     // 5. Settlement Details
     const settlementData = calculateSettlements(sharedExpenses, room.members);
 
-    // 6. Budget Details
-    let budgetObj = await Budget.findOne({ roomId: roomId, month: currentMonth, year: currentYear });
+    // 6. Budget Details (Room shared budget)
+    let budgetObj = await Budget.findOne({
+      roomId: roomId,
+      month: currentMonth,
+      year: currentYear,
+      budgetType: { $ne: 'personal' }
+    });
     const monthlyBudget = budgetObj ? budgetObj.amount : 0;
     const budgetRemaining = monthlyBudget > 0 ? (monthlyBudget - totalCurrentMonth) : -totalCurrentMonth;
     const budgetUsagePercent = monthlyBudget > 0 ? Math.round((totalCurrentMonth / monthlyBudget) * 100) : (totalCurrentMonth > 0 ? 100 : 0);
     const isExceeded = (monthlyBudget > 0 && totalCurrentMonth > monthlyBudget) || (monthlyBudget === 0 && totalCurrentMonth > 0);
+
+    // 7. Personal Budget Details (for the current active user)
+    let personalBudgetObj = userId ? await Budget.findOne({
+      userId,
+      month: currentMonth,
+      year: currentYear,
+      budgetType: 'personal'
+    }) : null;
+    const personalMonthlyBudget = personalBudgetObj ? personalBudgetObj.amount : 0;
+    const totalPersonalMonth = personalExpenses.filter(e => {
+      const pId = e.paidBy ? (e.paidBy._id ? e.paidBy._id.toString() : e.paidBy.toString()) : null;
+      return pId === userId.toString();
+    }).reduce((sum, e) => sum + e.amount, 0);
+
+    const personalBudgetRemaining = personalMonthlyBudget > 0 ? (personalMonthlyBudget - totalPersonalMonth) : -totalPersonalMonth;
+    const personalBudgetUsagePercent = personalMonthlyBudget > 0 ? Math.round((totalPersonalMonth / personalMonthlyBudget) * 100) : (totalPersonalMonth > 0 ? 100 : 0);
+    const isPersonalExceeded = personalMonthlyBudget > 0 && totalPersonalMonth > personalMonthlyBudget;
+
+    const { isEmailConfigured } = require('../config/email');
+    const emailConfigured = isEmailConfigured();
 
     return res.json({
       success: true,
@@ -229,7 +254,21 @@ exports.getDashboardData = async (req, res) => {
           spent: totalCurrentMonth,
           remaining: budgetRemaining,
           usagePercent: budgetUsagePercent,
-          isExceeded
+          isExceeded,
+          notified80: budgetObj?.notified80 || false,
+          notified100: budgetObj?.notified100 || false,
+          lastNotifiedAt: budgetObj?.lastNotifiedAt || null,
+          emailConfigured
+        },
+        personalBudget: {
+          monthlyBudget: personalMonthlyBudget,
+          spent: totalPersonalMonth,
+          remaining: personalBudgetRemaining,
+          usagePercent: personalBudgetUsagePercent,
+          isExceeded: isPersonalExceeded,
+          notified80: personalBudgetObj?.notified80 || false,
+          notified100: personalBudgetObj?.notified100 || false,
+          lastNotifiedAt: personalBudgetObj?.lastNotifiedAt || null
         },
         recentExpenses: currentMonthExpenses.slice(0, 10)
       }

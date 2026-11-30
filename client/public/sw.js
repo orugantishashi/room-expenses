@@ -1,7 +1,5 @@
-const CACHE_NAME = 'room-expenses-v1';
+const CACHE_NAME = 'equiroom-v3';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
   '/manifest.json',
   '/icon.svg'
 ];
@@ -32,20 +30,33 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Do not intercept or delay API or socket requests
+
+  // 1. Never intercept or delay API or WebSocket requests
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/socket.io')) {
     return;
   }
 
-  if (event.request.mode === 'navigate') {
+  // 2. HTML navigation requests: ALWAYS Network-First so updates show up immediately without reload loops
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
+      fetch(event.request)
+        .then((response) => {
+          return response;
+        })
+        .catch(() => {
+          return caches.match('/index.html') || caches.match('/');
+        })
     );
-  } else {
-    event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      })
-    );
+    return;
   }
+
+  // 3. Static assets with Vite hashes (/assets/...) can use cache with network fallback
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request);
+    })
+  );
 });

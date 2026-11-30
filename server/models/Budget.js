@@ -17,12 +17,36 @@ const budgetSchema = new mongoose.Schema({
   roomId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Room',
-    required: true
+    default: null
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  },
+  budgetType: {
+    type: String,
+    enum: ['room', 'personal'],
+    default: 'room'
+  },
+  // Notification tracking: Prevents duplicate emails per budget period
+  notified80: {
+    type: Boolean,
+    default: false
+  },
+  notified100: {
+    type: Boolean,
+    default: false
+  },
+  lastNotifiedAt: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: true
 });
 
-budgetSchema.index({ roomId: 1, month: 1, year: 1 }, { unique: true });
+budgetSchema.index({ roomId: 1, month: 1, year: 1, budgetType: 1 });
+budgetSchema.index({ userId: 1, month: 1, year: 1, budgetType: 1 });
 
 module.exports = mongoose.model('Budget', budgetSchema);

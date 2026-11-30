@@ -127,6 +127,37 @@ export const AuthProvider = ({ children }) => {
     }
   }, [room?._id, isAdmin, fetchPendingRequests]);
 
+  // Auto-refresh user session & room info on tab focus / laptop lid wake / online reconnect
+  useEffect(() => {
+    if (!token) return;
+
+    const handleFocus = () => {
+      fetchMe();
+      if (room?._id && isAdmin) {
+        fetchPendingRequests();
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchMe();
+        if (room?._id && isAdmin) {
+          fetchPendingRequests();
+        }
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleFocus);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleFocus);
+    };
+  }, [token, room?._id, isAdmin, fetchMe, fetchPendingRequests]);
+
   // Real-time socket listeners for room join requests & approvals
   useEffect(() => {
     const socket = getSocket();
