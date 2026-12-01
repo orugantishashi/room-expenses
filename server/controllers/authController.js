@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Room = require('../models/Room');
 const { seedRoomInitialData } = require('../utils/seedSampleData');
+const { isEmailConfigured, sendMailWithFallback } = require('../config/email');
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'fallback_jwt_secret_key_12345', {
@@ -390,55 +391,60 @@ exports.forgotPassword = async (req, res) => {
     const origin = req.headers.origin || process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
     const resetLink = `${origin}/?resetToken=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
 
-    console.log(`🔐 [PASSWORD RESET] For ${cleanEmail}:`);
-    console.log(`   OTP: ${resetOTP}`);
-    console.log(`   Reset Link: ${resetLink}`);
-
-    const emailSent = true;
     console.log(`\n======================================================`);
     console.log(`🔐 [SECURE PASSWORD RESET CODE]`);
     console.log(`   Account Email: ${cleanEmail}`);
-    console.log(`   6-Digit Private OTP: ${resetOTP}`);
-    console.log(`   Direct Reset Link: ${resetLink}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`   6-Digit Private OTP: ${resetOTP}`);
+      console.log(`   Direct Reset Link: ${resetLink}`);
+    }
     console.log(`======================================================\n`);
 
-    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-      try {
-        const nodemailer = require('nodemailer');
-        const transporter = nodemailer.createTransport({
-          service: process.env.EMAIL_SERVICE || 'gmail',
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-          }
+    if (!isEmailConfigured()) {
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(503).json({
+          success: false,
+          message: 'Email service is not configured on the server yet. Please set EMAIL_USER and EMAIL_PASS environment variables.'
         });
-
-        await transporter.sendMail({
-          from: `"Room Expense Tracker" <${process.env.EMAIL_USER}>`,
-          to: cleanEmail,
-          subject: `Password Reset Verification Code: ${resetOTP}`,
-          text: `Hello ${user.name},\n\nYour Password Reset OTP Code is: ${resetOTP}\n\nAlternatively, click the link below to set a new password:\n${resetLink}\n\nValid for 1 hour.`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background-color: #ffffff;">
-              <h2 style="color: #059669; margin-top: 0;">Password Reset Request</h2>
-              <p style="color: #334155; font-size: 14px;">Hello <strong>${user.name}</strong>,</p>
-              <p style="color: #475569; font-size: 14px;">Use the 6-digit verification code below to reset your password:</p>
-              <div style="text-align: center; margin: 24px 0;">
-                <span style="display: inline-block; background-color: #f1f5f9; border: 2px dashed #059669; color: #0f172a; font-size: 32px; font-weight: bold; letter-spacing: 8px; padding: 12px 28px; border-radius: 12px;">${resetOTP}</span>
-              </div>
-              <p style="color: #475569; font-size: 13px; text-align: center;">Or click the direct reset link below:</p>
-              <div style="text-align: center; margin: 16px 0;">
-                <a href="${resetLink}" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 12px 24px; border-radius: 10px;">
-                  Reset My Password
-                </a>
-              </div>
-              <p style="color: #94a3b8; font-size: 11px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This code and link expire in 1 hour.</p>
-            </div>
-          `
-        });
-      } catch (mailErr) {
-        console.warn('⚠️ SMTP Email delivery warning:', mailErr.message);
       }
+      return res.json({
+        success: true,
+        message: `Local dev mode (SMTP not configured): check the backend server terminal for your 6-digit verification code for ${cleanEmail}.`,
+        email: cleanEmail
+      });
+    }
+
+    try {
+      const fromAddress = process.env.EMAIL_FROM || `"EquiRoom" <${process.env.EMAIL_USER}>`;
+      await sendMailWithFallback({
+        from: fromAddress,
+        to: cleanEmail,
+        subject: `EquiRoom – Password Reset Verification Code: ${resetOTP}`,
+        text: `Hello ${user.name},\n\nYour EquiRoom Password Reset OTP Code is: ${resetOTP}\n\nAlternatively, click the link below to set a new password:\n${resetLink}\n\nValid for 1 hour.`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background-color: #ffffff;">
+            <h2 style="color: #059669; margin-top: 0;">EquiRoom Password Reset Request</h2>
+            <p style="color: #334155; font-size: 14px;">Hello <strong>${user.name}</strong>,</p>
+            <p style="color: #475569; font-size: 14px;">Use the 6-digit verification code below to reset your password:</p>
+            <div style="text-align: center; margin: 24px 0;">
+              <span style="display: inline-block; background-color: #f1f5f9; border: 2px dashed #059669; color: #0f172a; font-size: 32px; font-weight: bold; letter-spacing: 8px; padding: 12px 28px; border-radius: 12px;">${resetOTP}</span>
+            </div>
+            <p style="color: #475569; font-size: 13px; text-align: center;">Or click the direct reset link below:</p>
+            <div style="text-align: center; margin: 16px 0;">
+              <a href="${resetLink}" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 12px 24px; border-radius: 10px;">
+                Reset My Password
+              </a>
+            </div>
+            <p style="color: #94a3b8; font-size: 11px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This code and link expire in 1 hour.</p>
+          </div>
+        `
+      });
+    } catch (mailErr) {
+      console.error('⚠️ SMTP Email delivery error in forgotPassword:', mailErr.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Unable to deliver verification email. Please verify Gmail SMTP credentials (EMAIL_USER & App Password) or try again shortly.'
+      });
     }
 
     // Security: NEVER return the OTP or Reset Link in the API response JSON to prevent attacker hijacking!
@@ -487,14 +493,14 @@ exports.resetPassword = async (req, res) => {
 
     // Check token with SHA-256
     if (token && user.resetPasswordToken) {
-      const hashed = crypto.createHash('sha256').update(token.trim()).digest('hex');
+      const hashed = crypto.createHash('sha256').update(String(token).trim()).digest('hex');
       if (hashed === user.resetPasswordToken) {
         isValid = true;
       }
     }
 
     // Fallback check if user used OTP
-    if (!isValid && otp && user.resetPasswordOTP && user.resetPasswordOTP === otp.trim()) {
+    if (!isValid && otp && user.resetPasswordOTP && user.resetPasswordOTP === String(otp).trim()) {
       isValid = true;
     }
 

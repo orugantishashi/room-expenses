@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useExpenses } from '../context/ExpenseContext';
 import { useAuth } from '../context/AuthContext';
-import { X, Check, AlertCircle, Calendar, Tag, User, DollarSign, RefreshCw } from 'lucide-react';
+import { X, Check, AlertCircle, Calendar, Tag, User, DollarSign, RefreshCw, Upload, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 const getTodayString = () => {
   const d = new Date();
@@ -34,6 +34,12 @@ export const AddExpenseModal = () => {
   const [notes, setNotes] = useState('');
   const [recurring, setRecurring] = useState(false);
   const [frequency, setFrequency] = useState('monthly');
+
+  // Dummy bill/receipt uploader state (UI preview only until backend storage is added)
+  const [billFile, setBillFile] = useState(null);
+  const [billPreviewUrl, setBillPreviewUrl] = useState('');
+  const [isDraggingBill, setIsDraggingBill] = useState(false);
+  const billInputRef = useRef(null);
 
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -77,8 +83,54 @@ export const AddExpenseModal = () => {
       setRecurring(false);
       setFrequency('monthly');
     }
+    setBillFile(null);
+    setBillPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return '';
+    });
+    if (billInputRef.current) {
+      billInputRef.current.value = '';
+    }
     setError('');
   }, [editingExpense, isAddModalOpen, categories, roomMembers, user]);
+
+  // Revoke object URL on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (billPreviewUrl) URL.revokeObjectURL(billPreviewUrl);
+    };
+  }, [billPreviewUrl]);
+
+  const handleBillFileSelect = (file) => {
+    if (!file) return;
+    if (billPreviewUrl) {
+      URL.revokeObjectURL(billPreviewUrl);
+    }
+    setBillFile(file);
+    if (file.type && file.type.startsWith('image/')) {
+      setBillPreviewUrl(URL.createObjectURL(file));
+    } else {
+      setBillPreviewUrl('');
+    }
+  };
+
+  const handleRemoveBillFile = () => {
+    if (billPreviewUrl) {
+      URL.revokeObjectURL(billPreviewUrl);
+    }
+    setBillFile(null);
+    setBillPreviewUrl('');
+    if (billInputRef.current) {
+      billInputRef.current.value = '';
+    }
+  };
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) return '0 KB';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   if (!isAddModalOpen) return null;
 
@@ -334,6 +386,101 @@ export const AddExpenseModal = () => {
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-base focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
             ></textarea>
+          </div>
+
+          {/* Bill / Receipt Uploader (Dummy UI Preview) */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Bill / Receipt Upload (Optional)
+              </label>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                Preview Mode
+              </span>
+            </div>
+
+            <input
+              ref={billInputRef}
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => handleBillFileSelect(e.target.files?.[0])}
+              className="hidden"
+            />
+
+            {!billFile ? (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => billInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    billInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBill(true);
+                }}
+                onDragLeave={() => setIsDraggingBill(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBill(false);
+                  handleBillFileSelect(e.dataTransfer.files?.[0]);
+                }}
+                className={`flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed transition-all cursor-pointer text-center ${
+                  isDraggingBill
+                    ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30'
+                    : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:border-emerald-400 dark:hover:border-emerald-600'
+                }`}
+              >
+                <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                  <Upload className="w-4 h-4" />
+                </div>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Click to attach bill or drag &amp; drop
+                </p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  Supports JPG, PNG, or PDF receipt (local preview only for now)
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center gap-3 min-w-0">
+                  {billPreviewUrl ? (
+                    <img
+                      src={billPreviewUrl}
+                      alt="Bill preview"
+                      className="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      {billFile.type?.startsWith('image/') ? (
+                        <ImageIcon className="w-5 h-5" />
+                      ) : (
+                        <FileText className="w-5 h-5" />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                      {billFile.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatFileSize(billFile.size)} • Ready (not uploaded yet)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveBillFile}
+                  title="Remove attached bill"
+                  className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Submit & Cancel Buttons */}

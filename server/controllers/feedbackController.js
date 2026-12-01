@@ -1,3 +1,5 @@
+const { isEmailConfigured, sendMailWithFallback } = require('../config/email');
+
 // @desc    Submit feedback or raise a complaint to the developer
 // @route   POST /api/feedback
 exports.submitFeedback = async (req, res) => {
@@ -18,19 +20,10 @@ exports.submitFeedback = async (req, res) => {
     console.log(`📝 Message: ${message}`);
 
     let emailSent = false;
-    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+    if (isEmailConfigured()) {
       try {
-        const nodemailer = require('nodemailer');
-        const transporter = nodemailer.createTransport({
-          service: process.env.EMAIL_SERVICE || 'gmail',
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-          }
-        });
-
-        await transporter.sendMail({
-          from: `"Room Expense Tracker" <${process.env.EMAIL_USER}>`,
+        await sendMailWithFallback({
+          from: `"EquiRoom" <${process.env.EMAIL_USER}>`,
           to: targetEmail,
           replyTo: senderEmail !== 'Not provided' ? senderEmail : undefined,
           subject: `[Room Tracker ${typeLabel.toUpperCase()}] ${feedbackSubject}`,

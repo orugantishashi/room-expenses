@@ -530,7 +530,16 @@ export const AuthProvider = ({ children }) => {
       const res = await authAPI.forgotPassword({ email });
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to request password reset OTP';
+      let msg = err.response?.data?.message;
+      if (!msg) {
+        if (err.code === 'ECONNABORTED') {
+          msg = 'Request timed out. The server may be waking up or email delivery took too long — please try again.';
+        } else if (!err.response) {
+          msg = 'Unable to reach the server. Please check your internet connection and try again.';
+        } else {
+          msg = 'Failed to request password reset OTP';
+        }
+      }
       setError(msg);
       return { success: false, message: msg };
     }
@@ -543,7 +552,16 @@ export const AuthProvider = ({ children }) => {
       const res = await authAPI.resetPassword(data);
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to reset password';
+      let msg = err.response?.data?.message;
+      if (!msg) {
+        if (err.code === 'ECONNABORTED') {
+          msg = 'Request timed out. Please try again.';
+        } else if (!err.response) {
+          msg = 'Unable to reach the server. Please check your internet connection.';
+        } else {
+          msg = 'Failed to reset password';
+        }
+      }
       setError(msg);
       return { success: false, message: msg };
     }

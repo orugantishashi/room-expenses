@@ -1,4 +1,4 @@
-const { getTransporter, isEmailConfigured } = require('../config/email');
+const { sendMailWithFallback, isEmailConfigured } = require('../config/email');
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -363,11 +363,6 @@ const sendBudgetAlertEmail = async ({
     return { success: false, skipped: true, reason: 'SMTP credentials not configured in environment' };
   }
 
-  const transporter = getTransporter();
-  if (!transporter) {
-    return { success: false, skipped: true, reason: 'Transporter could not be initialized' };
-  }
-
   const monthName = MONTH_NAMES[(month - 1) % 12] || 'This Month';
   const percentage = Math.round((totalSpent / (budgetAmount || 1)) * 100);
   const remaining = Math.max(0, budgetAmount - totalSpent);
@@ -409,7 +404,7 @@ const sendBudgetAlertEmail = async ({
 
   try {
     const fromAddress = process.env.EMAIL_FROM || `"EquiRoom" <${process.env.EMAIL_USER}>`;
-    await transporter.sendMail({
+    await sendMailWithFallback({
       from: fromAddress,
       to,
       subject,

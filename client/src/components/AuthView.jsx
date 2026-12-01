@@ -59,14 +59,15 @@ export const AuthView = () => {
       if (urlToken && urlEmail) {
         setTab('reset-link');
         setResetToken(urlToken);
-        setForgotEmail(decodeURIComponent(urlEmail));
+        setForgotEmail(urlEmail);
         setFormError('');
         setFeedbackMsg('');
+        setError(null);
       }
     } catch (e) {
       console.error(e);
     }
-  }, []);
+  }, [setError]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -137,6 +138,7 @@ export const AuthView = () => {
     e.preventDefault();
     setFormError('');
     setFeedbackMsg('');
+    setError(null);
 
     if (!forgotEmail.trim()) {
       setFormError('Please enter your registered email');
@@ -148,6 +150,8 @@ export const AuthView = () => {
     setSubmitting(false);
 
     if (res?.success) {
+      setResetToken('');
+      setResetOTPInput('');
       setFeedbackMsg(
         res.message || `A 6-digit verification code has been dispatched to ${forgotEmail.trim()}.`
       );
@@ -163,6 +167,7 @@ export const AuthView = () => {
     e.preventDefault();
     setFormError('');
     setFeedbackMsg('');
+    setError(null);
 
     const tokenOrOtp = resetOTPInput.trim() || resetToken.trim();
     if (!tokenOrOtp) {
@@ -291,6 +296,7 @@ export const AuthView = () => {
                   <input
                     type="email"
                     placeholder="e.g. name@example.com"
+                    autoComplete="username"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     required
@@ -311,7 +317,7 @@ export const AuthView = () => {
                       setForgotEmail(loginEmail || '');
                       setFormError('');
                       setFeedbackMsg('');
-                      setGeneratedResetLink('');
+                      setError(null);
                     }}
                     className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition-colors cursor-pointer"
                   >
@@ -373,6 +379,7 @@ export const AuthView = () => {
                   <input
                     type="text"
                     placeholder="e.g. John Doe"
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -390,6 +397,7 @@ export const AuthView = () => {
                   <input
                     type="email"
                     placeholder="e.g. name@example.com"
+                    autoComplete="username"
                     value={registerEmail}
                     onChange={(e) => setRegisterEmail(e.target.value)}
                     required
@@ -544,6 +552,7 @@ export const AuthView = () => {
                     <input
                       type="email"
                       placeholder="e.g. user@example.com"
+                      autoComplete="email"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       required
@@ -567,7 +576,7 @@ export const AuthView = () => {
                 <div className="pt-2 text-center">
                   <button
                     type="button"
-                    onClick={() => { setTab('login'); setFormError(''); setFeedbackMsg(''); }}
+                    onClick={() => { setTab('login'); setFormError(''); setFeedbackMsg(''); setError(null); }}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -606,6 +615,7 @@ export const AuthView = () => {
                   <input
                     type="text"
                     placeholder="e.g. 569239"
+                    autoComplete="one-time-code"
                     value={resetOTPInput || resetToken}
                     onChange={(e) => {
                       setResetOTPInput(e.target.value);
@@ -672,11 +682,18 @@ export const AuthView = () => {
                 <span>{submitting ? 'Updating Password...' : 'Save New Password & Sign In'}</span>
               </button>
 
-              <div className="pt-2 text-center">
+              <div className="pt-2 flex items-center justify-between gap-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => { setTab('login'); setFormError(''); setFeedbackMsg(''); }}
-                  className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-bold text-xs cursor-pointer"
+                  onClick={() => { setTab('forgot'); setFormError(''); setFeedbackMsg(''); setError(null); }}
+                  className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-semibold cursor-pointer"
+                >
+                  Resend / Change Email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setTab('login'); setFormError(''); setFeedbackMsg(''); setError(null); }}
+                  className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-bold cursor-pointer"
                 >
                   Back to Sign In
                 </button>
