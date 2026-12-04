@@ -1,32 +1,32 @@
-# 🏠 Room Expense Tracker & Settlement App
+#  Room Expense Tracker & Settlement App
 
 A modern, fullstack shared room expense tracking and debt settlement application designed for 3 members staying together in one flat. Supports real-time updates via Socket.IO, JWT user authentication, MongoDB Atlas database storage, room code sharing, Progressive Web App (PWA) installation, and pairwise debt settlement calculations.
 
 ---
 
-## ✨ Features
+##  Features
 
-- **🔐 User Accounts & Room System**: Register, Login, JWT auth, and 6-character room codes (e.g., `HDF482`) so 3 members share the same live dashboard.
-- **⚡ Real-Time Live Sync**: Uses Socket.IO so when any member adds, edits, or deletes an expense, all connected roommates immediately see updated totals without manual refresh.
-- **📊 Interactive Dashboard**:
+- ** User Accounts & Room System**: Register, Login, JWT auth, and 6-character room codes (e.g., `HDF482`) so 3 members share the same live dashboard.
+- ** Real-Time Live Sync**: Uses Socket.IO so when any member adds, edits, or deletes an expense, all connected roommates immediately see updated totals without manual refresh.
+- ** Interactive Dashboard**:
   - Total current month expense banner + comparison with previous month.
   - 4 KPI summary cards (Total Month, Expense Count, Daily Average, Highest Single Expense).
   - **"Who Paid"** breakdown cards for each member.
   - **Monthly Budget Status** with visual progress bar and warning alerts if budget is exceeded.
-- **🤝 Member Debt Settlement**:
+- ** Member Debt Settlement**:
   - Automatically calculates equal split ($S_{total} / 3$).
   - Computes each member's net balance (Creditors receive, Debtors owe).
   - Calculates simplified pairwise transfers (e.g. `Member 2 → Member 1: ₹1,000`, `Member 3 → Member 1: ₹2,000`).
   - Separates **Shared** expenses from **Personal** expenses (personal expenses are recorded for tracking but omitted from shared debt split).
-- **📅 Monthly History & Trends**: Compare current month with previous months (June, July, August, September 2026) with difference highlights (`-₹2,850 less`).
-- **📈 Category Analytics**: Visual Donut and Bar charts of spending per category (Rent, Groceries, Electricity, Water, Internet, Food, Travel, Weekend Chill, Shopping, Medicine, Household, Other).
-- **🔔 Bill Reminders & Recurring Expenses**: In-app bill due date tracker (Rent due 5th, Wi-Fi 10th, Electricity 15th) with 1-click **"Mark as Paid"** to instantly convert reminders into expense entries.
-- **⚙️ Room Settings**: Custom categories manager, currency selector (default ₹ INR), default budget editor, CSV/JSON data export, JSON backup restore, and dark mode.
-- **📱 PWA Mobile Installation**: Web App Manifest & Service Worker enabled. Works seamlessly on desktop and mobile with **Add to Home Screen**.
+- ** Monthly History & Trends**: Compare current month with previous months (June, July, August, September 2026) with difference highlights (`-₹2,850 less`).
+- ** Category Analytics**: Visual Donut and Bar charts of spending per category (Rent, Groceries, Electricity, Water, Internet, Food, Travel, Weekend Chill, Shopping, Medicine, Household, Other).
+- ** Bill Reminders & Recurring Expenses**: In-app bill due date tracker (Rent due 5th, Wi-Fi 10th, Electricity 15th) with 1-click **"Mark as Paid"** to instantly convert reminders into expense entries.
+- ** Room Settings**: Custom categories manager, currency selector (default ₹ INR), default budget editor, CSV/JSON data export, JSON backup restore, and dark mode.
+- ** PWA Mobile Installation**: Web App Manifest & Service Worker enabled. Works seamlessly on desktop and mobile with **Add to Home Screen**.
 
 ---
 
-## 📁 Repository Structure
+##  Repository Structure
 
 ```text
 room-expense-tracker/
@@ -56,7 +56,7 @@ room-expense-tracker/
 
 ---
 
-## 🚀 Quick Start Guide (Local Setup)
+##  Quick Start Guide (Local Setup)
 
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
@@ -75,7 +75,7 @@ CLIENT_URL=http://localhost:5173
 NODE_ENV=development
 ```
 
-> 💡 **Note**: If `MONGODB_URI` is left blank, the server will automatically launch an **in-memory MongoDB fallback server** (`mongodb-memory-server`) so you can test locally right away without setting up a live database!
+>  **Note**: If `MONGODB_URI` is left blank, the server will automatically launch an **in-memory MongoDB fallback server** (`mongodb-memory-server`) so you can test locally right away without setting up a live database!
 
 ### Step 2: Install & Run Backend Server
 
@@ -101,7 +101,7 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## 🧪 Testing Multi-User Live Sync
+##  Testing Multi-User Live Sync
 
 1. Open `http://localhost:5173` in Browser Window 1.
 2. Sign in or click **Member 1** demo preset button (`member1@room.com`).
@@ -113,7 +113,7 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## 🌐 Deployment Instructions
+##  Deployment Instructions
 
 ### Deploy Backend (Render / Railway / Heroku)
 1. Push your repository to GitHub.
