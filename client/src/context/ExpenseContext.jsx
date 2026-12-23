@@ -99,11 +99,13 @@ export const ExpenseProvider = ({ children }) => {
     }
   }, [room?._id, selectedMonth, selectedYear]);
 
-  // Fetch Expenses List
-  const fetchExpenses = useCallback(async () => {
+  // Fetch Expenses List (supports silent background sync without flashing loading spinner)
+  const fetchExpenses = useCallback(async (silent = false) => {
     if (!room?._id) return;
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       const res = await expenseAPI.getExpenses({
         month: selectedMonth,
         year: selectedYear,
@@ -124,19 +126,25 @@ export const ExpenseProvider = ({ children }) => {
     } catch (err) {
       console.error('Fetch expenses error:', err);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [room?._id, selectedMonth, selectedYear, debouncedSearch, categoryFilter, memberFilter, typeFilter, sortBy]);
 
-  // Fetch Categories
+  // Fetch Categories (only update state if list changed to avoid redundant re-renders)
   const fetchCategories = useCallback(async () => {
     if (!room?._id) return;
     try {
       const res = await categoryAPI.getCategories();
       if (res.data.success) {
-        setCategories(res.data.data);
+        const nextCats = res.data.data || [];
+        setCategories((prev) => {
+          if (JSON.stringify(prev) === JSON.stringify(nextCats)) return prev;
+          return nextCats;
+        });
         try {
-          localStorage.setItem('cached_categories', JSON.stringify(res.data.data));
+          localStorage.setItem('cached_categories', JSON.stringify(nextCats));
         } catch (e) {}
       }
     } catch (err) {
@@ -181,9 +189,11 @@ export const ExpenseProvider = ({ children }) => {
 
   // 4. Stable Socket.IO Listener: registered ONCE per room connection
   const refreshRef = useRef();
-  refreshRef.current = () => {
+  const lastSyncRef = useRef(0);
+
+  refreshRef.current = (silent = true) => {
     fetchDashboard();
-    fetchExpenses();
+    fetchExpenses(silent);
     fetchCategories();
     fetchReminders();
   };
@@ -193,8 +203,20 @@ export const ExpenseProvider = ({ children }) => {
     const socket = getSocket();
 
     const handleRealtimeUpdate = () => {
+      lastSyncRef.current = Date.now();
       if (refreshRef.current) {
-        refreshRef.current();
+        refreshRef.current(true);
+      }
+    };
+
+    const handleFocusOrVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      // Cooldown prevents double firing (focus + visibilitychange) & jitter while typing
+      if (now - lastSyncRef.current < 15000) return;
+      lastSyncRef.current = now;
+      if (refreshRef.current) {
+        refreshRef.current(true);
       }
     };
 
@@ -208,26 +230,12 @@ export const ExpenseProvider = ({ children }) => {
     socket.on('reminder:created', handleRealtimeUpdate);
     socket.on('reminder:updated', handleRealtimeUpdate);
     socket.on('reminder:deleted', handleRealtimeUpdate);
-    // On socket reconnect / connect, re-sync all ledger figures
-    socket.on('connect', handleRealtimeUpdate);
+    // On socket reconnect, silently re-sync ledger figures
     socket.on('reconnect', handleRealtimeUpdate);
 
-    // Auto-refresh when tab gains focus, window becomes visible, or network comes back online
-    const handleFocus = () => {
-      if (refreshRef.current) {
-        refreshRef.current();
-      }
-    };
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && refreshRef.current) {
-        refreshRef.current();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('online', handleFocus);
+    window.addEventListener('focus', handleFocusOrVisibility);
+    document.addEventListener('visibilitychange', handleFocusOrVisibility);
+    window.addEventListener('online', handleFocusOrVisibility);
 
     return () => {
       socket.off('expense:created', handleRealtimeUpdate);
@@ -240,20 +248,20 @@ export const ExpenseProvider = ({ children }) => {
       socket.off('reminder:created', handleRealtimeUpdate);
       socket.off('reminder:updated', handleRealtimeUpdate);
       socket.off('reminder:deleted', handleRealtimeUpdate);
-      socket.off('connect', handleRealtimeUpdate);
       socket.off('reconnect', handleRealtimeUpdate);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('online', handleFocus);
+      window.removeEventListener('focus', handleFocusOrVisibility);
+      document.removeEventListener('visibilitychange', handleFocusOrVisibility);
+      window.removeEventListener('online', handleFocusOrVisibility);
     };
   }, [room?._id]);
 
-  // Periodic background sync every 60s while tab is visible
+  // Periodic silent background sync every 60s while tab is visible (without disturbing open forms)
   useEffect(() => {
     if (!room?._id) return;
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible' && refreshRef.current) {
-        refreshRef.current();
+        lastSyncRef.current = Date.now();
+        refreshRef.current(true);
       }
     }, 60000);
     return () => clearInterval(interval);

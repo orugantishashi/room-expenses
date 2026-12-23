@@ -24,6 +24,10 @@ export const AddExpenseModal = () => {
   const { room, user } = useAuth();
 
   const roomMembers = room?.members || [];
+  const latestDefaultsRef = useRef({ categories, roomMembers, user });
+  latestDefaultsRef.current = { categories, roomMembers, user };
+  const wasOpenRef = useRef(false);
+  const lastEditingIdRef = useRef(null);
 
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -55,14 +59,33 @@ export const AddExpenseModal = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isAddModalOpen, closeAddModal]);
 
+  // Initialize/reset form ONLY when modal opens or the target expense being edited changes.
+  // Never reset typed fields when background sync updates categories, roomMembers, or user!
   useEffect(() => {
+    const currentEditingId = editingExpense?._id || (editingExpense ? '__preset__' : null);
+    const justOpened = isAddModalOpen && !wasOpenRef.current;
+    const editingTargetChanged = isAddModalOpen && currentEditingId !== lastEditingIdRef.current;
+
+    wasOpenRef.current = isAddModalOpen;
+    if (!isAddModalOpen) {
+      lastEditingIdRef.current = null;
+      return;
+    }
+
+    if (!justOpened && !editingTargetChanged) {
+      return;
+    }
+    lastEditingIdRef.current = currentEditingId;
+
+    const { categories: cats, roomMembers: members, user: curUser } = latestDefaultsRef.current;
+
     if (editingExpense) {
       setAmount(editingExpense.amount || '');
       setDescription(editingExpense.description || '');
-      setCategory(editingExpense.category || (categories[0]?.name || 'Groceries'));
+      setCategory(editingExpense.category || (cats[0]?.name || 'Groceries'));
       
       const editPaidById = typeof editingExpense.paidBy === 'object' ? editingExpense.paidBy?._id : editingExpense.paidBy;
-      setPaidBy(editPaidById || user?._id || '');
+      setPaidBy(editPaidById || curUser?._id || '');
 
       setDate(editingExpense.date ? new Date(editingExpense.date).toISOString().split('T')[0] : getTodayString());
       setNotes(editingExpense.notes || '');
@@ -71,12 +94,12 @@ export const AddExpenseModal = () => {
     } else {
       setAmount('');
       setDescription('');
-      setCategory(categories[0]?.name || 'Groceries');
+      setCategory(cats[0]?.name || 'Groceries');
       
-      const firstMemberId = roomMembers.length > 0
-        ? (typeof roomMembers[0] === 'object' ? roomMembers[0]._id : roomMembers[0])
+      const firstMemberId = members.length > 0
+        ? (typeof members[0] === 'object' ? members[0]._id : members[0])
         : '';
-      setPaidBy(user?._id || firstMemberId || '');
+      setPaidBy(curUser?._id || firstMemberId || '');
 
       setDate(getTodayString());
       setNotes('');
@@ -92,7 +115,22 @@ export const AddExpenseModal = () => {
       billInputRef.current.value = '';
     }
     setError('');
-  }, [editingExpense, isAddModalOpen, categories, roomMembers, user]);
+  }, [editingExpense, isAddModalOpen]);
+
+  // If category or paidBy were initially empty while async data loaded, fill them without touching other fields
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    if (!category && categories.length > 0) {
+      setCategory(categories[0].name);
+    }
+    if (!paidBy) {
+      const firstMemberId = roomMembers.length > 0
+        ? (typeof roomMembers[0] === 'object' ? roomMembers[0]._id : roomMembers[0])
+        : '';
+      const fallbackPaidBy = user?._id || firstMemberId || '';
+      if (fallbackPaidBy) setPaidBy(fallbackPaidBy);
+    }
+  }, [isAddModalOpen, categories, roomMembers, user, category, paidBy]);
 
   // Revoke object URL on unmount to prevent memory leaks
   useEffect(() => {
@@ -250,7 +288,7 @@ export const AddExpenseModal = () => {
               <div className="space-y-0.5">
                 <p className="font-bold">⚠️ Warning: Expense exceeds room budget!</p>
                 <p className="text-[11px] text-rose-700 dark:text-rose-400">
-                  Monthly limit: {currencySymbol}{monthlyBudget.toLocaleString('en-IN')}. Adding this expense will cause a negative remaining balance of <strong className="font-bold text-rose-600 dark:text-rose-400">-{currencySymbol}${projectedDeficit.toLocaleString('en-IN')}</strong>.
+                  Monthly limit: {currencySymbol}{monthlyBudget.toLocaleString('en-IN')}. Adding this expense will cause a negative remaining balance of <strong className="font-bold text-rose-600 dark:text-rose-400">-{currencySymbol}{projectedDeficit.toLocaleString('en-IN')}</strong>.
                 </p>
               </div>
             </div>

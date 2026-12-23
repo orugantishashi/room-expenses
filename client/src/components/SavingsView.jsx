@@ -67,9 +67,11 @@ export const SavingsView = () => {
     'General Savings'
   ];
 
-  // Fetch savings
-  const fetchSavingsData = useCallback(async () => {
-    setLoading(true);
+  // Fetch savings (supports silent background refresh without hiding UI with LoadingScreen)
+  const fetchSavingsData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setErrorMsg('');
     try {
       const res = await savingAPI.getSavings({
@@ -83,36 +85,43 @@ export const SavingsView = () => {
       }
     } catch (err) {
       console.error('Fetch savings error:', err);
-      setErrorMsg(err.response?.data?.message || 'Failed to fetch savings records.');
+      if (!silent) {
+        setErrorMsg(err.response?.data?.message || 'Failed to fetch savings records.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [selectedYear, selectedMonth, scopeFilter]);
 
   useEffect(() => {
-    fetchSavingsData();
+    fetchSavingsData(false);
   }, [fetchSavingsData]);
 
   // Real-time synchronization when savings entries are created/updated/deleted
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
+    let lastSavingsSync = Date.now();
 
     const handleSavingsSync = () => {
-      fetchSavingsData();
+      lastSavingsSync = Date.now();
+      fetchSavingsData(true);
     };
 
     socket.on('saving:created', handleSavingsSync);
     socket.on('saving:updated', handleSavingsSync);
     socket.on('saving:deleted', handleSavingsSync);
-    socket.on('connect', handleSavingsSync);
     socket.on('reconnect', handleSavingsSync);
 
-    // Auto-refresh when tab gains focus or user returns to window on laptop
+    // Auto-refresh when tab gains focus or user returns to window on laptop (throttled)
     const handleFocus = () => {
-      if (document.visibilityState === 'visible') {
-        fetchSavingsData();
-      }
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastSavingsSync < 15000) return;
+      lastSavingsSync = now;
+      fetchSavingsData(true);
     };
 
     window.addEventListener('focus', handleFocus);
@@ -123,7 +132,6 @@ export const SavingsView = () => {
       socket.off('saving:created', handleSavingsSync);
       socket.off('saving:updated', handleSavingsSync);
       socket.off('saving:deleted', handleSavingsSync);
-      socket.off('connect', handleSavingsSync);
       socket.off('reconnect', handleSavingsSync);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);

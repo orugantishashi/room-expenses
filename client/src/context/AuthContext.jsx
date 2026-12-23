@@ -54,14 +54,14 @@ export const AuthProvider = ({ children }) => {
       const res = await authAPI.getMe();
       if (res.data.success) {
         const u = res.data.data;
-        setUser(u);
+        setUser((prev) => (JSON.stringify(prev) === JSON.stringify(u) ? prev : u));
         try {
           localStorage.setItem('user', JSON.stringify(u));
         } catch (e) {}
 
         if (u.roomId) {
           const roomObj = typeof u.roomId === 'object' ? u.roomId : null;
-          setRoom(roomObj);
+          setRoom((prev) => (JSON.stringify(prev) === JSON.stringify(roomObj) ? prev : roomObj));
           setPendingRoom(null);
           try {
             localStorage.setItem('room', JSON.stringify(roomObj));
@@ -127,34 +127,30 @@ export const AuthProvider = ({ children }) => {
     }
   }, [room?._id, isAdmin, fetchPendingRequests]);
 
-  // Auto-refresh user session & room info on tab focus / laptop lid wake / online reconnect
+  // Auto-refresh user session & room info on tab focus / laptop lid wake / online reconnect (throttled)
   useEffect(() => {
     if (!token) return;
+    let lastAuthSync = Date.now();
 
-    const handleFocus = () => {
+    const syncAuth = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastAuthSync < 15000) return;
+      lastAuthSync = now;
       fetchMe();
       if (room?._id && isAdmin) {
         fetchPendingRequests();
       }
     };
 
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchMe();
-        if (room?._id && isAdmin) {
-          fetchPendingRequests();
-        }
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('online', handleFocus);
+    window.addEventListener('focus', syncAuth);
+    document.addEventListener('visibilitychange', syncAuth);
+    window.addEventListener('online', syncAuth);
 
     return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('online', handleFocus);
+      window.removeEventListener('focus', syncAuth);
+      document.removeEventListener('visibilitychange', syncAuth);
+      window.removeEventListener('online', syncAuth);
     };
   }, [token, room?._id, isAdmin, fetchMe, fetchPendingRequests]);
 
