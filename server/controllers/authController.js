@@ -392,10 +392,10 @@ exports.forgotPassword = async (req, res) => {
     const resetLink = `${origin}/?resetToken=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
 
     console.log(`\n======================================================`);
-    console.log(`🔐 [SECURE PASSWORD RESET CODE]`);
+    console.log(`🔐 [SECURE PASSWORD RESET STATUS]`);
     console.log(`   Account Email: ${cleanEmail}`);
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`   6-Digit Private OTP: ${resetOTP}`);
+      console.log("Password reset email sent successfully")
       console.log(`   Direct Reset Link: ${resetLink}`);
     }
     console.log(`======================================================\n`);
